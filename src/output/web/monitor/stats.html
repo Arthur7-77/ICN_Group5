@@ -1,83 +1,613 @@
 <style>
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 12px; margin-bottom: 22px; }
-  .stat { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
-  .stat .label { color: var(--muted); font-size: 12px; }
-  .stat .value { font-size: 22px; font-weight: 700; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: 0; }
-  .stat.answer, .stat.mode { cursor: pointer; transition: transform 120ms ease-out; }
-  .stat.answer:active, .stat.mode:active { transform: translateY(1px) scale(0.97); transition-duration: 70ms; }
-  @media (prefers-reduced-motion: reduce) { .stat.answer, .stat.answer:active, .stat.mode, .stat.mode:active { transition: none; transform: none; } }
-  .actions { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: -10px 0 18px; }
-  .limit { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 14px; }
-  .limit input { width: 64px; font: 700 15px var(--font); padding: 6px 8px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); text-align: center; }
-  .limit button { font: 700 14px var(--font); padding: 7px 12px; border: none; border-radius: 8px; background: var(--panel); color: var(--text); cursor: pointer; }
-  .buttons { display: flex; gap: 8px; }
-  .danger { font: 700 14px var(--font); padding: 8px 14px; border: none; border-radius: 8px; background: var(--panel); color: var(--error); cursor: pointer; }
-  .danger.armed { background: var(--error); color: #ffffff; }
-  .danger:disabled { opacity: 0.45; cursor: default; }
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stat {
+    appearance: none;
+    background: var(--lg-shell-bg, rgba(255, 253, 248, 0.84));
+    backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
+    -webkit-backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
+    border: 1px solid var(--lg-shell-border, rgba(255, 255, 255, 0.90));
+    border-radius: 24px;
+    padding: 14px 16px;
+    box-shadow: 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -10px rgba(15, 23, 42, 0.10)));
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+    min-height: 92px;
+    text-align: left;
+    color: var(--text);
+    font-family: var(--font);
+  }
+  .stat > *,
+  .stat .proto-pill,
+  .stat .lg-switch-track,
+  .actions button,
+  .actions input {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .stat .label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.25;
+    min-height: 20px;
+  }
+  .stat .affordance {
+    width: 14px;
+    height: 14px;
+    color: var(--muted);
+    flex-shrink: 0;
+    opacity: 0.85;
+    transition: color 140ms var(--ease-out, ease-out), opacity 140ms var(--ease-out, ease-out);
+  }
+  .stat .affordance[hidden] { display: none; }
+  .stat .value {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(18px, 1.8vw, 22px);
+    font-weight: 700;
+    line-height: 28px;
+    min-height: 28px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+  #stat-status.is-live { color: var(--lg-tint-green-ink, #0E351A); }
+  #stat-status.is-waiting { color: var(--lg-tint-amber-ink, #4A2606); }
+  #stat-answer {
+    transition: filter 160ms var(--ease-out, ease-out), opacity 160ms var(--ease-out, ease-out), color 160ms var(--ease-out, ease-out);
+  }
+  #stat-answer.is-swapping { filter: blur(2px); opacity: 0.45; }
+  #stat-answer.is-masked { letter-spacing: 0.16em; color: var(--muted); }
+  #stat-answer.is-revealed { letter-spacing: 0.08em; color: var(--lg-tint-green-ink, #0E351A); }
+
+  button.stat {
+    cursor: pointer;
+    border-style: dashed;
+    border-color: var(--border-strong, var(--line));
+    transition: border-color 140ms var(--ease-out, ease-out), background-color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+  }
+  button.stat.mode {
+    overflow: visible;
+    border-style: solid;
+    border-color: var(--lg-shell-border, var(--line));
+    z-index: 1;
+  }
+  button.stat.mode:hover,
+  button.stat.mode:active,
+  button.stat.mode:focus-visible,
+  button.stat.mode.is-armed {
+    z-index: 3;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    button.stat:not(:disabled):hover {
+      transform: translateY(-1px);
+      filter: none;
+      border-style: solid;
+      border-color: var(--lg-tint-blue-border, rgba(44, 78, 114, 0.42));
+      background: var(--lg-light-primary-bg, var(--lg-shell-bg));
+      box-shadow: var(--lg-light-primary-shadow, 0 2px 6px rgba(15, 23, 42, 0.08));
+    }
+    button.stat:not(:disabled):hover .affordance { color: var(--lg-tint-blue-ink, #0B2E52); opacity: 1; }
+  }
+  button.stat:not(:disabled):active {
+    transform: translateY(1px) scale(0.98);
+    transition-duration: 70ms;
+  }
+
+  .mode-switch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 28px;
+    height: 28px;
+    padding: 0;
+  }
+  .mode-label {
+    font: 700 12px/1 var(--font-mono);
+    letter-spacing: 0.04em;
+    color: var(--muted);
+    opacity: 0.6;
+    transition: color 160ms var(--ease-out, ease-out), opacity 160ms var(--ease-out, ease-out);
+  }
+  .mode-label.is-active.is-tcp { color: var(--lg-tint-blue-ink, #0B2E52); opacity: 1; }
+  .mode-label.is-active.is-udp { color: var(--lg-tint-amber-ink, #4A2606); opacity: 1; }
+  .lg-switch-track {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    width: 50px;
+    height: 22px;
+    border-radius: 999px;
+    background: var(--lg-trough-bg, rgba(24, 24, 27, 0.14));
+    border: 1px solid var(--lg-trough-border, rgba(24, 24, 27, 0.16));
+    box-shadow: var(--lg-trough-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.14));
+    flex-shrink: 0;
+    overflow: visible;
+    transition: background-color 180ms var(--ease-out, ease-out), border-color 180ms var(--ease-out, ease-out);
+  }
+  button.stat.mode[aria-checked="true"] .lg-switch-track:not(.is-glass-switch-ready) {
+    background: var(--lg-tint-amber-solid, #D9AA5C);
+    border-color: var(--lg-tint-amber-border, rgba(118, 82, 34, 0.42));
+  }
+  .lg-switch-knob {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 24px;
+    height: 16px;
+    border-radius: 999px;
+    background: var(--surface, #FFFFFF);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    transition: transform 220ms var(--ease-spring-elastic, var(--ease-out, ease-out));
+  }
+  button.stat.mode[aria-checked="true"] .lg-switch-knob {
+    transform: translateX(20px);
+  }
+  .lg-switch-track.is-glass-switch-ready {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .lg-switch-track.is-glass-switch-ready .lg-switch-knob {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .proto-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 11px;
+    border-radius: 999px;
+    font: 600 12px/1.25 var(--font-mono);
+    letter-spacing: 0.02em;
+    border: 1px solid transparent;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .proto-pill[hidden] { display: none; }
+  .proto-pill.is-tcp {
+    background: var(--lg-tint-blue-bg, #CBE0F2);
+    color: var(--lg-tint-blue-ink, #0B2E52);
+    border-color: var(--lg-tint-blue-border, rgba(44, 78, 114, 0.42));
+    box-shadow: var(--lg-tint-blue-shadow, none);
+  }
+  .proto-pill.is-udp {
+    background: var(--lg-tint-amber-bg, #E8DBC5);
+    color: var(--lg-tint-amber-ink, #4A2606);
+    border-color: var(--lg-tint-amber-border, rgba(118, 82, 34, 0.42));
+    box-shadow: var(--lg-tint-amber-shadow, none);
+  }
+  button.stat.mode.is-armed {
+    background: var(--lg-tint-amber-bg, #E8DBC5);
+    border-style: solid;
+    border-color: var(--lg-tint-amber-border, rgba(118, 82, 34, 0.42));
+    box-shadow: var(--lg-tint-amber-shadow, 0 0 0 3px rgba(118, 82, 34, 0.14));
+  }
+  button.stat.mode.is-armed .label { color: var(--lg-tint-amber-ink, #4A2606); }
+  button.stat.mode.is-armed .affordance { color: var(--lg-tint-amber-ink, #4A2606); opacity: 1; }
+  .proto-pill.is-armed {
+    background: var(--lg-tint-amber-bg, #E8DBC5);
+    color: var(--lg-tint-amber-ink, #4A2606);
+    border-color: var(--lg-tint-amber-border, rgba(118, 82, 34, 0.42));
+    box-shadow: var(--lg-tint-amber-shadow, none);
+    font-family: var(--font);
+    font-size: 11px;
+    line-height: 1.2;
+    padding: 2px 9px;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+
+  /* Action toolbar card */
+  .actions {
+    background: var(--lg-shell-bg, rgba(255, 253, 248, 0.84));
+    backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
+    -webkit-backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
+    border: 1px solid var(--lg-shell-border, rgba(255, 255, 255, 0.90));
+    border-radius: 24px;
+    padding: 14px 16px;
+    box-shadow: 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -10px rgba(15, 23, 42, 0.10)));
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: -8px;
+  }
+  .limit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .limit input {
+    width: 66px;
+    height: 36px;
+    font: 600 14px var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    padding: 4px 10px;
+    border: 1px solid var(--lg-trough-border, var(--line));
+    border-radius: 999px;
+    background: var(--lg-trough-bg, var(--surface, #FFFFFF));
+    box-shadow: var(--lg-trough-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.06));
+    color: var(--text);
+    text-align: center;
+    transition: border-color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out);
+  }
+  .limit input:focus, .limit input:focus-visible {
+    outline: none;
+    border-color: var(--player);
+    box-shadow: 0 0 0 3px rgba(14, 116, 194, 0.16);
+  }
+  .limit button {
+    height: 36px;
+    font: 600 13px/1 var(--font);
+    letter-spacing: -0.005em;
+    padding: 0 16px;
+    border: 1px solid var(--lg-tint-blue-border, rgba(44, 78, 114, 0.42));
+    border-radius: 999px;
+    background: var(--lg-tint-blue-bg, #CBE0F2);
+    box-shadow: var(--lg-tint-blue-shadow, 0 8px 20px -6px rgba(44, 78, 114, 0.28));
+    color: var(--lg-tint-blue-ink, #0B2E52);
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .limit button:not(:disabled):hover {
+      background: var(--lg-tint-blue-bg-hover, var(--lg-tint-blue-bg));
+      border-color: var(--lg-tint-blue-border, rgba(44, 78, 114, 0.52));
+      box-shadow: var(--lg-tint-blue-shadow, 0 8px 20px -6px rgba(44, 78, 114, 0.28));
+      filter: none;
+    }
+  }
+  .limit button:not(:disabled):active {
+    box-shadow: var(--lg-tint-blue-shadow-active, 0 3px 10px -3px rgba(44, 78, 114, 0.22));
+  }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+  .danger {
+    height: 36px;
+    font: 600 13px/1 var(--font);
+    letter-spacing: -0.005em;
+    padding: 0 16px;
+    border: 1px solid var(--lg-tint-rose-border, rgba(124, 48, 66, 0.42));
+    border-radius: 999px;
+    background: var(--lg-tint-rose-bg, #EED0D6);
+    color: var(--lg-tint-rose-ink, #5E0F24);
+    cursor: pointer;
+    box-shadow: var(--lg-tint-rose-shadow, 0 8px 20px -6px rgba(124, 48, 66, 0.28));
+    transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .danger:not(:disabled):not(.armed):hover {
+      background: var(--lg-tint-rose-bg-hover, var(--lg-tint-rose-bg));
+      border-color: var(--lg-tint-rose-border-armed, rgba(124, 30, 52, 0.58));
+      box-shadow: var(--lg-tint-rose-shadow, 0 8px 20px -6px rgba(124, 48, 66, 0.28));
+      filter: none;
+    }
+  }
+  .danger.armed {
+    background: var(--lg-tint-rose-bg-armed, #E6B5C0);
+    border-color: var(--lg-tint-rose-border-armed, rgba(124, 30, 52, 0.58));
+    color: var(--lg-tint-rose-ink-armed, #4D091B);
+    box-shadow: var(--lg-tint-rose-shadow, 0 8px 20px -6px rgba(124, 48, 66, 0.28));
+  }
+  .danger.armed:active {
+    box-shadow: var(--lg-tint-rose-shadow-active, 0 3px 10px -3px rgba(124, 30, 52, 0.26));
+  }
+  .danger:disabled { opacity: 0.42; cursor: not-allowed; }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .stat,
+    .actions {
+      background: var(--surface, #FFFFFF);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .limit button {
+      background: var(--lg-tint-blue-solid, #C8DCF0);
+      border-color: var(--lg-tint-blue-ink, #0B2E52);
+    }
+    .danger {
+      background: var(--lg-tint-rose-solid, #EAC7CE);
+      border-color: var(--lg-tint-rose-ink, #5E0F24);
+    }
+    .danger.armed {
+      background: var(--lg-tint-rose-solid-armed, #E2B1BB);
+      border-color: var(--lg-tint-rose-ink-armed, #4D091B);
+    }
+    button.stat.mode.is-armed,
+    .proto-pill.is-armed {
+      background: var(--lg-tint-amber-solid, #EBD9BA);
+      border-color: var(--lg-tint-amber-ink, #4A2606);
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .actions { padding: 14px; }
+    .buttons { width: 100%; }
+    .buttons .danger { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button.stat, button.stat:active, button.stat:hover, .stat .affordance, #stat-answer, .mode-label, .lg-switch-track, .lg-switch-knob, .limit input, .limit button, .danger {
+      transition: none;
+      transform: none;
+    }
+  }
 </style>
 <section class="stats">
-  <div class="stat"><div class="label" data-i18n="status"></div><div class="value" id="stat-status"></div></div>
-  <div class="stat"><div class="label" data-i18n="connected_count"></div><div class="value" id="stat-connected"></div></div>
-  <div class="stat"><div class="label" data-i18n="winners_count"></div><div class="value" id="stat-winners"></div></div>
-  <div class="stat answer" id="stat-answer-box" data-i18n-title="answer_toggle"><div class="label" data-i18n="answer_label"></div><div class="value" id="stat-answer"></div></div>
-  <div class="stat mode" id="stat-mode-box"><div class="label" data-i18n="net_mode"></div><div class="value" id="stat-mode"></div></div>
+  <div class="stat">
+    <div class="label"><span data-i18n="status"></span></div>
+    <div class="value is-waiting" id="stat-status"></div>
+  </div>
+  <div class="stat">
+    <div class="label"><span data-i18n="connected_count"></span></div>
+    <div class="value" id="stat-connected"></div>
+  </div>
+  <div class="stat">
+    <div class="label"><span data-i18n="winners_count"></span></div>
+    <div class="value" id="stat-winners"></div>
+  </div>
+  <button type="button" class="stat answer lg-tactile" id="stat-answer-box" data-i18n-title="answer_toggle" aria-pressed="false">
+    <div class="label">
+      <span data-i18n="answer_label"></span>
+      <svg class="affordance" id="answer-eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/>
+        <path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/>
+        <path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/>
+        <path d="m2 2 20 20"/>
+      </svg>
+      <svg class="affordance" id="answer-eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" hidden>
+        <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/>
+        <circle cx="12" cy="12" r="3"/>
+      </svg>
+    </div>
+    <div class="value is-masked" id="stat-answer"></div>
+  </button>
+  <button type="button" class="stat mode lg-tactile" id="stat-mode-box" role="switch" aria-checked="false" data-pop-key="stat-mode">
+    <div class="label">
+      <span id="stat-mode-title" data-i18n="net_mode"></span>
+      <span class="proto-pill is-armed" id="stat-mode" hidden></span>
+      <svg class="affordance" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/>
+        <path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+      </svg>
+    </div>
+    <div class="mode-switch-row">
+      <span class="mode-label is-tcp is-active" id="mode-label-tcp">TCP</span>
+      <span class="lg-switch-track" id="mode-switch-track"><span class="lg-switch-knob" aria-hidden="true"></span></span>
+      <span class="mode-label is-udp" id="mode-label-udp">UDP</span>
+    </div>
+  </button>
 </section>
 <div class="actions">
   <label class="limit"><span data-i18n="next_limit"></span>
     <input id="time-limit" type="number" min="0" max="__MAX_MINUTES__" step="1"> <span data-i18n="minutes_note"></span>
-    <button id="save-limit" data-i18n="save"></button>
+    <button type="button" class="lg-tactile" id="save-limit" data-i18n="save"></button>
   </label>
   <div class="buttons">
-    <button class="danger" id="kick-all"></button>
-    <button class="danger" id="end-round"></button>
+    <button type="button" class="danger" id="kick-all"></button>
+    <button type="button" class="danger" id="end-round"></button>
   </div>
 </div>
 <script>
   let showAnswer = false;
   const SECONDS_PER_MINUTE = 60;
   const limitInput = document.getElementById("time-limit");
+  const modeBox = document.getElementById("stat-mode-box");
+  const modeTitleEl = document.getElementById("stat-mode-title");
+  const modePill = document.getElementById("stat-mode");
+  const modeLabelTcp = document.getElementById("mode-label-tcp");
+  const modeLabelUdp = document.getElementById("mode-label-udp");
+  const answerBox = document.getElementById("stat-answer-box");
+  const answerVal = document.getElementById("stat-answer");
+  const eyeOpen = document.getElementById("answer-eye-open");
+  const eyeClosed = document.getElementById("answer-eye-closed");
+  const statusEl = document.getElementById("stat-status");
+  const connectedEl = document.getElementById("stat-connected");
+  const winnersEl = document.getElementById("stat-winners");
+  const prevStats = { status: null, connected: null, winners: null, answer: null, mode: null };
+  const HAS_DIGIT = /\d/;
+  let answerSwapTimer = null;
+
+  function updateStatText(el, key, value) {
+    const next = String(value);
+    if (prevStats[key] === next) return;
+    const shouldRoll = prevStats[key] !== null;
+    prevStats[key] = next;
+    el.textContent = next;
+    if (shouldRoll) animateRoll(el);
+  }
+
+  function updateStatDigits(el, key, value) {
+    const next = String(value);
+    const prev = prevStats[key];
+    if (prev === next) return;
+    prevStats[key] = next;
+    if (HAS_DIGIT.test(next) && typeof renderRollingDigits === "function") {
+      if (prev !== null && !HAS_DIGIT.test(prev)) {
+        delete el.dataset.rollPrev;
+        delete el.dataset.rollInit;
+      }
+      renderRollingDigits(el, next);
+      if (prev !== null && !HAS_DIGIT.test(prev)) animateRoll(el);
+    } else {
+      delete el.dataset.rollPrev;
+      delete el.dataset.rollInit;
+      el.textContent = next;
+      if (prev !== null) animateRoll(el);
+    }
+  }
+
   function clockText(seconds) {
     return Math.floor(seconds / SECONDS_PER_MINUTE) + ":" + String(seconds % SECONDS_PER_MINUTE).padStart(2, "0");
   }
   function saveLimit() {
     postAction("time_limit", { minutes: limitInput.value });
     flashText(document.getElementById("save-limit"), "saved");
+    showIsland("success", t("saved"));
+    triggerHaptic("success");
     limitInput.blur();
   }
   document.getElementById("save-limit").addEventListener("click", saveLimit);
   limitInput.addEventListener("keydown", (event) => { if (event.key === "Enter") saveLimit(); });
   const endButton = document.getElementById("end-round");
-  endButton.addEventListener("click", () => confirmTap("end", () => postAction("end")));
+  endButton.addEventListener("click", () => confirmTap("end", () => postAction("end"), {
+    onArm: () => {
+      showIsland("warning", t("end_confirm"));
+      animatePop(endButton);
+      triggerHaptic("warning");
+    },
+    onConfirm: () => {
+      showIsland("success", t("end_round"));
+      triggerHaptic("success");
+    },
+  }));
   const kickAllButton = document.getElementById("kick-all");
-  kickAllButton.addEventListener("click", () => confirmTap("kick_all", () => postAction("kick_all")));
+  kickAllButton.addEventListener("click", () => confirmTap("kick_all", () => postAction("kick_all"), {
+    onArm: () => {
+      showIsland("warning", t("kick_all_confirm"));
+      animatePop(kickAllButton);
+      triggerHaptic("warning");
+    },
+    onConfirm: () => {
+      showIsland("success", t("kick_all"));
+      triggerHaptic("success");
+    },
+  }));
+
   let currentMode = "TCP";
-  document.getElementById("stat-mode-box").addEventListener("click", () => {
+  window.__triggerModeConfirm = () => {
     const next = currentMode === "TCP" ? "UDP" : "TCP";
-    confirmTap("mode", () => postAction("mode", { mode: next }));
+    confirmTap("mode", () => postAction("mode", { mode: next }), {
+      onArm: () => {
+        showIsland("warning", t("net_mode_confirm", { mode: next }));
+        animatePop(modeBox);
+        triggerHaptic("warning");
+      },
+      onConfirm: () => {
+        showIsland("success", t("updated"));
+        triggerHaptic("success");
+      },
+    });
+  };
+  modeBox.addEventListener("click", () => {
+    window.__triggerModeConfirm();
   });
-  document.getElementById("stat-answer-box").addEventListener("click", () => {
+  attachNetPopover(modeBox, { toggleOnClick: false });
+
+  answerBox.addEventListener("click", () => {
     showAnswer = !showAnswer;
+    triggerHaptic("selection");
+    if (!prefersReducedMotion()) {
+      answerVal.classList.add("is-swapping");
+      clearTimeout(answerSwapTimer);
+      answerSwapTimer = setTimeout(() => answerVal.classList.remove("is-swapping"), 150);
+    }
     renderAll();
   });
+
   renderers.push((data) => {
-    document.getElementById("stat-status").textContent =
-      !data.on ? t("waiting") : data.remaining ? t("timer", { clock: clockText(data.remaining) }) : t("status_on");
+    let statusText;
+    if (!data.on) {
+      statusText = t("waiting");
+    } else if (data.remaining) {
+      statusText = t("timer", { clock: clockText(data.remaining) });
+    } else {
+      statusText = t("status_on");
+    }
+    updateStatDigits(statusEl, "status", statusText);
+    statusEl.classList.toggle("is-live", Boolean(data.on));
+    statusEl.classList.toggle("is-waiting", !data.on);
+
     if (document.activeElement !== limitInput) limitInput.value = Math.round(data.time_limit / SECONDS_PER_MINUTE);
+
     const net = data.net;
     currentMode = net.mode;
-    const nextMode = net.mode === "TCP" ? "UDP" : "TCP";
-    document.getElementById("stat-mode").textContent = isArmed("mode") ? t("net_mode_confirm", { mode: nextMode }) : net.mode;
-    document.getElementById("stat-mode-box").title = "ch3_p2_udp = " + (net.mode === "UDP") + " (" + net.mode + ")";
-    document.getElementById("stat-connected").textContent = data.connected;
-    document.getElementById("stat-winners").textContent = data.winners + "/" + data.total;
-    document.getElementById("stat-answer").textContent = !data.ans ? "—" : showAnswer ? data.ans : "••••";
+    const isUdp = net.mode === "UDP";
+    const nextMode = isUdp ? "TCP" : "UDP";
+    const modeArmed = isArmed("mode");
+    const modeLabel = modeArmed ? t("net_mode_confirm", { mode: nextMode }) : net.mode;
+    updateStatText(modePill, "mode", modeLabel);
+    modeTitleEl.hidden = modeArmed;
+    modePill.hidden = !modeArmed;
+    modePill.className = "proto-pill is-armed";
+    modeLabelTcp.classList.toggle("is-active", !isUdp);
+    modeLabelUdp.classList.toggle("is-active", isUdp);
+    modeBox.setAttribute("aria-checked", String(isUdp));
+    modeBox.classList.toggle("is-armed", modeArmed);
+    const modeTip = "ch3_p2_udp = " + isUdp + " (" + net.mode + ")";
+    modeBox.dataset.tip = modeTip;
+    modeBox.removeAttribute("title");
+    const modeTitle = t("net_mode");
+    modeBox.setAttribute("aria-label", modeTitle + ": " + modeLabel + ". " + modeTip);
+
+    updateStatDigits(connectedEl, "connected", data.connected);
+    updateStatDigits(winnersEl, "winners", data.winners + "/" + data.total);
+
+    const answerText = !data.ans ? "—" : showAnswer ? data.ans : "••••";
+    updateStatText(answerVal, "answer", answerText);
+    answerVal.classList.toggle("is-revealed", Boolean(data.ans && showAnswer));
+    answerVal.classList.toggle("is-masked", Boolean(data.ans && !showAnswer));
+    answerBox.setAttribute("aria-pressed", String(showAnswer));
+    const answerHint = t("answer_toggle");
+    answerBox.setAttribute("aria-label", t("answer_label") + " — " + answerHint);
+    eyeOpen.toggleAttribute("hidden", !showAnswer);
+    eyeClosed.toggleAttribute("hidden", showAnswer);
+
     const armed = data.on && isArmed("end");
     endButton.disabled = !data.on;
     endButton.classList.toggle("armed", armed);
-    endButton.textContent = t(armed ? "end_confirm" : "end_round");
+    const endKey = armed ? "end_confirm" : "end_round";
+    endButton.textContent = t(endKey);
+
     const kickAllArmed = data.connected > 0 && isArmed("kick_all");
     kickAllButton.disabled = !data.connected;
     kickAllButton.classList.toggle("armed", kickAllArmed);
-    kickAllButton.textContent = t(kickAllArmed ? "kick_all_confirm" : "kick_all");
+    const kickAllKey = kickAllArmed ? "kick_all_confirm" : "kick_all";
+    kickAllButton.textContent = t(kickAllKey);
   });
+</script>
+<script type="module">
+  import { attachGlassSwitch } from "/assets/js/glass-switch.js";
+  try {
+    const modeBox = document.getElementById("stat-mode-box");
+    const trackEl = document.getElementById("mode-switch-track");
+    if (modeBox && trackEl) {
+      const ctrl = attachGlassSwitch(modeBox, {
+        trackEl,
+        size: "sm",
+        readChecked: () => currentMode === "UDP",
+        color: () => "#C99640",
+        onToggle: () => window.__triggerModeConfirm?.(),
+      });
+      if (ctrl && typeof ctrl.refreshTheme === "function") {
+        window.addEventListener("1a2b-theme-change", () => ctrl.refreshTheme());
+      }
+    }
+  } catch (_) {}
 </script>

@@ -6,190 +6,1444 @@
 <title>1A2B</title>
 <link rel="icon" type="image/png" href="__FAVICON__">
 <style>
-  @font-face { font-family: "Noto Sans TC"; src: local("Noto Sans TC"), url("/assets/fonts/NotoSansTC-VF.ttf"); font-weight: 100 900; }
   :root {
-    --bg: __BG__; --panel: __PANEL__; --line: __LINE__; --text: __TEXT__; --muted: __MUTED__;
-    --box: __BOX__; --box-disabled: __BOX_DISABLED__; --box-text: __BOX_TEXT__; --key: __KEY__;
-    --shade: __SHADE__; --player: __PLAYER__; --accent: __ACCENT__; --maybe: __MAYBE__; --excluded: __EXCLUDED__; --warn: __WARN__; --error: __ERROR__;
-    --cjk-lift: -0.06em;
+    --shade: __SHADE__;
+    --cjk-lift: -0.04em;
     --x-size: __X_SIZE_EM__em;
-    --font: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
   }
-  * { box-sizing: border-box; }
-  html, body { height: 100%; touch-action: pan-y; }
-  * { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-  button:focus { outline: none; }
-  button:focus-visible { outline: 2px solid var(--player); outline-offset: 2px; }
-  body { margin: 0; display: grid; place-items: center; background: __OUTER__; color: var(--text); font-family: var(--font); }
+
+  * { box-sizing: border-box; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    background: var(--lg-canvas-bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+  }
   button { font-family: var(--font); }
+  button:focus { outline: none; }
+  button:focus-visible, input:focus-visible, .box:focus-visible {
+    outline: 2px solid var(--player);
+    outline-offset: 2px;
+  }
 
-  .app { position: relative; width: min(100vw, 440px); height: min(100dvh, 720px); background: var(--bg); padding: 16px; display: flex; gap: 24px; user-select: none; }
-  .view { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+  /* Outer Frosted Liquid Glass Shell */
+  .app {
+    position: relative;
+    width: min(100vw, 440px);
+    height: min(100dvh, 740px);
+    background: var(--lg-shell-bg);
+    backdrop-filter: var(--lg-shell-blur);
+    -webkit-backdrop-filter: var(--lg-shell-blur);
+    border: 1px solid var(--lg-shell-border);
+    border-radius: 30px;
+    box-shadow: var(--lg-shell-shadow);
+    padding: 14px 16px 16px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    user-select: none;
+  }
+  .app:not(.playing) .switch-view { display: none; }
+  .app:not(.playing) .playing-viewport { display: none; }
+  .app.playing { flex-direction: column; }
+  .playing-viewport {
+    min-width: 0;
+    min-height: 0;
+  }
+  .playing-track {
+    min-width: 0;
+    min-height: 0;
+  }
+  .app.playing .view:not(.hidden) {
+    flex: 1;
+    min-height: 0;
+  }
+  .view {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
 
-  .header { display: flex; flex-direction: column; gap: 2px; margin-bottom: 12px; }
-  .title-row { display: flex; justify-content: space-between; align-items: center; margin-right: -6px; }
-  .player { color: var(--player); font-size: 18px; font-weight: 700; line-height: 1; position: relative; top: var(--cjk-lift); }
-  .row { display: flex; justify-content: space-between; font-size: 15px; }
-  .timer { font-variant-numeric: tabular-nums; font-weight: 700; }
-  .timer.urgent { color: var(--error); }
+  /* Shared Top Utility Bar (flow-based, never overlaps hero) */
+  .view-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 44px;
+    margin-bottom: 8px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+  }
+  .lang-btn,
+  .theme-btn {
+    border: 1px solid var(--lg-light-primary-border);
+    border-radius: 999px;
+    background: var(--lg-light-primary-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: #11161C;
+    text-shadow: none;
+    font: 600 12px var(--font-mono);
+    letter-spacing: 0.03em;
+    padding: 6px 13px;
+    cursor: pointer;
+    box-shadow: var(--lg-light-primary-shadow);
+    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  .theme-btn {
+    font-family: var(--font);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .lang-btn:active, .lang-btn[data-pressed="true"],
+  .theme-btn:active, .theme-btn[data-pressed="true"] {
+    box-shadow: var(--lg-light-primary-shadow-active);
+  }
+  .app.playing .lang-btn,
+  .app.playing .theme-btn { display: none; }
 
-  .boxes { display: flex; justify-content: center; gap: 10px; }
-  .box { cursor: pointer; flex: 1 1 0; max-width: 94px; aspect-ratio: 94 / 84; border-radius: 12px; background: var(--box); color: var(--box-text); display: grid; place-items: center; font-size: clamp(28px, 10vw, 44px); font-weight: 700; }
-  .box.duplicate { background: var(--error); }
-  .notice { min-height: 34px; white-space: pre-line; line-height: 1.5; text-align: center; color: var(--muted); font-size: 13px; padding: 8px 0; }
-  #keypad-view .notice { flex: 1; display: grid; place-items: center; color: var(--warn); font-size: 20px; font-weight: 700; padding: 12px 0; }
-
-  .marks { margin-top: 16px; display: grid; grid-template-columns: auto repeat(10, 1fr); gap: 3px; align-items: center; }
-  .mark-row { display: contents; }
-  .marks .label { color: var(--muted); font-size: 12px; padding-right: 6px; white-space: nowrap; }
-  .mark { aspect-ratio: 1; max-height: 34px; border: none; border-radius: 6px; background: var(--panel); color: var(--muted); font-size: clamp(11px, 3.4vw, 16px); cursor: pointer; padding: 0; position: relative; }
-  .mark.maybe { color: var(--maybe); font-weight: 700; }
-  .mark.not { color: var(--excluded); font-weight: 700; }
-  .mark.maybe::after { content: ""; position: absolute; left: 36%; top: 16%; width: 24%; height: 48%; border: solid var(--maybe); border-width: 0 2px 2px 0; border-radius: 1px; transform: rotate(40deg); }
-  .mark.not::after { content: ""; position: absolute; left: 16%; right: 16%; top: 50%; border-top: 2px solid var(--excluded); border-radius: 1px; transform: rotate(-45deg); }
-  .marks-hint { color: var(--muted); font-size: 12px; line-height: 1.5; white-space: pre-line; text-align: center; margin-top: 6px; }
-
-  .history { flex: 1; overflow-y: auto; margin-top: 14px; }
-  table { width: 100%; border-collapse: collapse; text-align: center; }
-  th { color: var(--muted); font-weight: 400; font-size: 14px; padding-bottom: 6px; }
-  td { padding: 3px 0; font-size: 20px; font-weight: 700; }
-  td.win { color: var(--accent); }
-
-  .bar { display: flex; justify-content: center; margin-top: 12px; }
-  .icon-btn { min-width: 44px; min-height: 44px; background: none; border: none; color: var(--text); cursor: pointer; padding: 6px; display: grid; place-items: center; }
-  .icon-btn svg, .key svg, .start svg { width: 28px; height: 28px; display: block; }
-  .quit { font-size: 18px; padding: 4px; }
+  /* Icon Buttons */
+  .icon-btn {
+    min-width: 40px;
+    min-height: 40px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px;
+    display: grid;
+    place-items: center;
+    transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out), border-color 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover { background: var(--lg-quiet-bg); color: var(--text); border-color: var(--border-subtle); }
+  }
+  .icon-btn svg, .key svg, .start svg { width: 22px; height: 22px; display: block; }
+  .help svg { width: 20px; height: 20px; }
   .quit svg { width: var(--x-size); height: var(--x-size); }
-  .quit.armed { color: var(--error); }
-  .confirm-hint { display: none; margin-left: auto; margin-right: 4px; color: var(--error); font-size: 14px; font-weight: 700; }
-  .confirm-hint.armed { display: inline; }
-  .lang-btn { position: absolute; top: 18px; left: 16px; z-index: 1; border: none; border-radius: 8px; background: var(--panel); color: var(--text); font: 700 13px var(--font); padding: 6px 10px; cursor: pointer; }
-  .app.playing .lang-btn { display: none; }
-  .title-actions { display: flex; align-items: center; margin-left: auto; }
-  .title-actions .confirm-hint { margin-left: 0; }
-  .help svg { width: 24px; height: 24px; }
-  .rules { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; }
-  .rules-shade { position: absolute; inset: 0; border: none; background: var(--shade); cursor: default; }
-  .rules-panel { position: relative; width: min(86%, 340px); background: var(--bg); border-radius: 14px; padding: 24px 20px 20px; text-align: center; }
-  .rules-title { font-size: 18px; font-weight: 700; margin-bottom: 14px; }
-  .rules-body { white-space: pre-line; line-height: 1.8; font-size: 15px; margin-bottom: 18px; }
-  .rules-close { width: 100%; height: 56px; border: none; border-radius: 12px; background: var(--accent); color: var(--box-text); font-size: 18px; font-weight: 700; cursor: pointer; }
-  .lobby-top { position: absolute; top: 16px; right: 10px; display: flex; align-items: center; }
 
-  .keys { display: grid; grid-template-columns: repeat(3, minmax(0, 96px)); justify-content: center; gap: 16px 20px; margin-top: auto; }
-  .key.send { grid-column: span 2; }
-  .key { height: clamp(56px, 10dvh, 76px); border: none; border-radius: 12px; background: var(--key); color: var(--text); font-size: 28px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
-  .key.send { background: var(--accent); color: var(--box-text); }
-
-  .lobby { align-items: center; justify-content: flex-start; padding-top: 10dvh; overflow-y: auto; }
+  /* Connect & Lobby Views — 3-Zone Hierarchy */
+  .lobby {
+    align-items: center;
+    justify-content: flex-start;
+    overflow-y: auto;
+    padding-top: 0;
+    padding-bottom: 12px;
+  }
   .lobby > * { flex-shrink: 0; }
-  .name-hint { color: var(--muted); font-size: 12px; margin-top: 6px; }
-  .lobby-board { width: 100%; max-width: 340px; margin-top: 20px; }
-  .lobby-board .board-title { color: var(--muted); font-size: 13px; margin-bottom: 6px; text-align: center; }
-  .lobby-board table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  .lobby-board td { padding: 5px 4px; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  .lobby-board td:nth-child(2) { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
-  .lobby-board td:nth-child(n+3) { color: var(--muted); text-align: right; font-size: 13px; }
-  .lobby-board tr.me td:nth-child(-n+2) { color: var(--player); font-weight: 700; }
-  .title { font-size: 64px; font-weight: 700; }
-  .lobby .server { color: var(--muted); font-size: 14px; margin-top: 12px; }
-  .start { margin-top: 24px; width: 240px; height: 72px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 14px; cursor: pointer; }
-  .start:disabled { background: var(--box-disabled); color: var(--muted); cursor: default; }
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: clamp(4px, 1.8dvh, 16px);
+  }
+  .brand-mark {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+    display: block;
+    filter: drop-shadow(0 1px 1px rgba(31, 26, 22, 0.08));
+  }
+  .title {
+    font-family: var(--font-mono);
+    font-size: clamp(34px, 10vw, 44px);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    color: var(--text);
+  }
+  .lobby .server {
+    margin-top: 10px;
+    padding: 4px 12px;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    background: var(--lg-trough-bg);
+    border: 1px solid var(--lg-trough-border);
+    border-radius: 999px;
+    box-shadow: var(--lg-trough-shadow);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .lobby .server:empty { display: none; }
+
+  /* Zone 2: Unified Silky Pastel Frosted Action Card (no nested backdrop-filter) */
+  .action-card {
+    width: 100%;
+    max-width: 360px;
+    margin-top: 14px;
+    padding: 16px;
+    border-radius: 24px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.68) 0%, rgba(253, 249, 255, 0.54) 52%, rgba(255, 255, 255, 0.62) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+      0 10px 26px -10px rgba(72, 64, 58, 0.12),
+      0 2px 6px rgba(72, 64, 58, 0.05);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .lobby-count {
+    margin: 0;
+    padding: 6px 14px;
+    background: rgba(255, 255, 255, 0.46);
+    border: 1px solid rgba(255, 255, 255, 0.74);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    border-radius: 999px;
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 600;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.01em;
+  }
+  .lobby-count:empty { display: none; }
+
+  .connect-label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: center;
+    margin-top: 2px;
+  }
+  .target-input {
+    margin-top: 0;
+    width: 100%;
+    height: 46px;
+    padding: 0 18px;
+    text-align: center;
+    font: 500 15px var(--font-mono);
+    color: var(--text);
+    background: var(--lg-trough-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--lg-trough-border);
+    border-radius: 999px;
+    box-shadow: var(--lg-trough-shadow);
+    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), background-color 120ms var(--ease-out);
+  }
+  .target-input:focus, .target-input:focus-visible {
+    outline: none;
+    background: rgba(255, 255, 255, 0.74);
+    border-color: var(--lg-tint-blue-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-blue-ink) 16%, transparent);
+  }
+
+  /* Unified Name Row — full cut-glass capsule */
+  .name-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 0;
+    padding: 4px;
+    width: 100%;
+    background: var(--lg-trough-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--lg-trough-border);
+    border-radius: 999px;
+    box-shadow: var(--lg-trough-shadow);
+    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), background-color 120ms var(--ease-out);
+  }
+  .name-row:focus-within {
+    background: rgba(255, 255, 255, 0.74);
+    border-color: var(--lg-tint-blue-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-blue-ink) 16%, transparent);
+  }
+  .name-input {
+    flex: 1;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font: 500 15px var(--font);
+    text-align: center;
+  }
+  .name-input:focus, .name-input:focus-visible { outline: none; }
+  .name-input::placeholder { color: var(--muted); opacity: 0.72; }
+  .name-save {
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--lg-tint-blue-border);
+    border-radius: 999px;
+    background: var(--lg-tint-blue-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--lg-tint-blue-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-blue-shadow);
+    font: 600 13px var(--font);
+    letter-spacing: 0.015em;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .name-save:hover { background: var(--lg-tint-blue-bg-hover); }
+  }
+  .name-save:active, .name-save[data-pressed="true"] {
+    background: var(--lg-tint-blue-bg);
+    box-shadow: var(--lg-tint-blue-shadow-active);
+  }
+  .name-hint {
+    color: var(--muted);
+    font-size: 11px;
+    text-align: center;
+    margin-top: -4px;
+    line-height: 1.3;
+  }
+
+  /* Primary CTA Buttons — True Cut-Glass Green Capsule */
+  .start {
+    margin-top: 2px;
+    width: 100%;
+    height: 54px;
+    border: 1px solid var(--lg-tint-green-border);
+    border-radius: 999px;
+    background: var(--lg-tint-green-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-green-shadow);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), box-shadow 120ms ease-out, transform 120ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .start:not(:disabled):hover { background: var(--lg-tint-green-bg-hover); }
+  }
+  .start:active, .start[data-pressed="true"] {
+    background: var(--lg-tint-green-bg);
+    box-shadow: var(--lg-tint-green-shadow-active);
+  }
+  .start:disabled {
+    background: var(--lg-trough-bg);
+    border: 1px solid var(--lg-trough-border);
+    color: var(--muted);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    cursor: default;
+  }
   .start .icon { display: block; line-height: 0; }
   .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
   .start:disabled .icon, .start.done .icon { display: none; }
-  .lobby-btn { height: 64px; margin-top: 28px; }
+
+  .lobby-btn { margin-top: 2px; border-radius: 999px; }
   .lobby-btn .icon-play, .lobby-btn.ready .icon-enter { display: none; }
   .lobby-btn.ready .icon-play { display: block; }
-  .lobby-btn.ready { background: var(--accent); }
-  .lobby-btn.done { background: var(--panel); color: var(--maybe); }
-  .lobby-count { color: var(--text); font-size: 16px; margin-top: 20px; }
-  .lobby .server { margin-top: 8px; }
-  .lobby .notice { margin-top: 12px; }
-  .connect-label { color: var(--muted); font-size: 14px; margin-top: 28px; }
-  .name-row { display: flex; gap: 8px; margin-top: 16px; width: min(300px, 100%); }
-  .name-input { flex: 1; min-width: 0; font: 16px var(--font); text-align: center; padding: 10px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
-  .name-save { font: 700 15px var(--font); padding: 0 16px; border: none; border-radius: 12px; background: var(--box); color: var(--box-text); cursor: pointer; }
-  .target-input { margin-top: 10px; width: min(300px, 100%); font: 16px var(--font); text-align: center; padding: 12px; border-radius: 12px; border: none; background: var(--panel); color: var(--text); }
-  .watch { display: none; flex-direction: column; width: 100%; margin-top: 12px; }
+  .lobby-btn.ready,
+  .lobby-btn.join {
+    background: var(--lg-tint-green-bg);
+    border: 1px solid var(--lg-tint-green-border);
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-green-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .lobby-btn.ready:not(:disabled):hover,
+    .lobby-btn.join:not(:disabled):hover {
+      background: var(--lg-tint-green-bg-hover);
+    }
+  }
+  .lobby-btn.ready:active, .lobby-btn.ready[data-pressed="true"],
+  .lobby-btn.join:active, .lobby-btn.join[data-pressed="true"] {
+    background: var(--lg-tint-green-bg);
+    box-shadow: var(--lg-tint-green-shadow-active);
+  }
+  .lobby-btn.done {
+    background: var(--lg-tint-green-bg);
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    border: 1px solid var(--lg-tint-green-border);
+    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  /* Notices */
+  .notice {
+    white-space: pre-line;
+    line-height: 1.45;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    padding: 4px 8px;
+  }
+  .lobby .notice { margin-top: 0; min-height: 0; }
+  .lobby .notice:empty { display: none; padding: 0; margin-top: 0; }
+
+  /* Zone 3: Watch Sub-Card (silky pastel frosted glass, no nested backdrop-filter) */
+  .watch {
+    display: none;
+    flex-direction: column;
+    width: 100%;
+    max-width: 360px;
+    margin-top: 12px;
+    padding: 14px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(253, 249, 255, 0.52) 52%, rgba(255, 255, 255, 0.60) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    border-radius: 24px;
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+      0 10px 26px -10px rgba(72, 64, 58, 0.12),
+      0 2px 6px rgba(72, 64, 58, 0.05);
+  }
   .app.watching .watch { display: flex; }
-  #keypad-view .watch { flex: 1; min-height: 0; }
+  #keypad-view .watch { flex: 1; min-height: 0; max-width: none; border-radius: 24px; padding: 14px; }
   .app.watching #keypad-view .keys { display: none; }
-  .app.watching #keypad-view .notice { flex: none; }
-  .watch-hint { color: var(--muted); font-size: 12px; text-align: center; }
-  .watch-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
-  .watch-player { min-width: 52px; height: 40px; border: 2px solid transparent; border-radius: 10px; background: var(--panel); color: var(--text); font: 700 15px var(--font); cursor: pointer; padding: 0 10px; }
-  .watch-player.won { color: var(--accent); }
-  .watch-player.left, .watch-player.unfinished { color: var(--muted); }
-  .watch-player.selected { border-color: var(--player); }
-  .watch-scroll { flex: 1; min-height: 0; overflow-y: auto; margin-top: 12px; }
-  .watch-scroll td { font-size: 18px; }
-  .watch-scroll td.n { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .app.watching #keypad-view .notice { flex: none; margin: 4px 0 0; }
+  .watch-hint {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: center;
+  }
+  .watch-players {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .watch-player {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 54px;
+    height: 34px;
+    padding: 0 12px;
+    border: 1px solid var(--lg-light-primary-border);
+    border-radius: 999px;
+    background: var(--lg-light-primary-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: var(--lg-light-primary-shadow);
+    color: #11161C;
+    text-shadow: none;
+    font: 600 13px var(--font);
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  .watch-player:active, .watch-player[data-pressed="true"] {
+    box-shadow: var(--lg-light-primary-shadow-active);
+  }
+  .watch-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+  .watch-player.playing {
+    color: var(--lg-tint-amber-ink);
+    background: var(--lg-tint-amber-bg);
+    border-color: var(--lg-tint-amber-border);
+    box-shadow: var(--lg-tint-amber-shadow);
+  }
+  .watch-player.playing .watch-dot { background: var(--lg-tint-amber-ink); }
+  .watch-player.playing:active, .watch-player.playing[data-pressed="true"] {
+    box-shadow: var(--lg-tint-amber-shadow-active);
+  }
+  .watch-player.won {
+    color: var(--lg-tint-green-ink);
+    background: var(--lg-tint-green-bg);
+    border-color: var(--lg-tint-green-border);
+    box-shadow: var(--lg-tint-green-shadow);
+  }
+  .watch-player.won .watch-dot { background: var(--lg-tint-green-ink); }
+  .watch-player.won:active, .watch-player.won[data-pressed="true"] {
+    box-shadow: var(--lg-tint-green-shadow-active);
+  }
+  .watch-player.left, .watch-player.unfinished {
+    color: var(--muted);
+    background: var(--lg-trough-bg);
+    border-color: var(--lg-trough-border);
+    box-shadow: none;
+  }
+  .watch-player.left .watch-dot, .watch-player.unfinished .watch-dot {
+    background: var(--muted);
+    opacity: 0.55;
+  }
+  .watch-player.selected {
+    background: var(--lg-tint-blue-bg);
+    color: var(--lg-tint-blue-ink);
+    border-color: var(--lg-tint-blue-border);
+    box-shadow: var(--lg-tint-blue-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+  }
+  .watch-player.selected:active, .watch-player.selected[data-pressed="true"] {
+    box-shadow: var(--lg-tint-blue-shadow-active), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+  }
+  .watch-player.won.selected {
+    background: var(--lg-tint-green-bg);
+    color: var(--lg-tint-green-ink);
+    border-color: var(--lg-tint-green-border);
+    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 20%, transparent);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .watch-player.playing:not(.selected):hover { background: var(--lg-tint-amber-bg-hover); }
+    .watch-player.won:hover { background: var(--lg-tint-green-bg-hover); }
+    .watch-player.selected:not(.won):hover { background: var(--lg-tint-blue-bg-hover); }
+  }
+  .watch-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.50);
+    box-shadow: inset 0 1px 2px rgba(72, 64, 58, 0.04);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   #lobby-view .watch-scroll { display: none; flex: none; overflow: visible; }
-  #lobby-view .watch.picked .watch-scroll { display: block; }
+  #lobby-view .watch.picked .watch-scroll {
+    display: block;
+    animation: lgSwapIn 220ms var(--ease-out);
+  }
   .app.picking #lobby-board { display: none; }
+
+  /* Zone 3: Lobby Leaderboard Card (silky pastel frosted glass, no nested backdrop-filter) */
+  .lobby-board {
+    width: 100%;
+    max-width: 360px;
+    margin-top: 12px;
+    padding: 14px;
+    overflow-x: auto;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(253, 249, 255, 0.52) 52%, rgba(255, 255, 255, 0.60) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    border-radius: 24px;
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+      0 10px 26px -10px rgba(72, 64, 58, 0.12),
+      0 2px 6px rgba(72, 64, 58, 0.05);
+  }
+  .lobby-board .board-title {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    text-align: center;
+  }
+  .lobby-board table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .lobby-board td {
+    padding: 7px 5px;
+    border-bottom: 1px solid var(--border-subtle);
+    white-space: nowrap;
+  }
+  .lobby-board tr:last-child td { border-bottom: none; }
+  .lobby-board td:first-child {
+    width: 28px;
+    text-align: left;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    padding-left: 8px;
+  }
+  .lobby-board td:nth-child(2) {
+    text-align: left;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 500;
+  }
+  .lobby-board td:nth-child(n+3) {
+    color: var(--muted);
+    text-align: right;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    padding-right: 6px;
+  }
+  .lobby-board td:last-child {
+    padding-right: 10px;
+  }
+  .lobby-board tr.me { background: color-mix(in srgb, var(--lg-tint-blue-solid) 42%, transparent); }
+  .lobby-board tr.me td:first-child {
+    box-shadow: inset 3px 0 0 var(--lg-tint-blue-ink);
+    color: var(--lg-tint-blue-ink);
+    border-radius: 10px 0 0 10px;
+  }
+  .lobby-board tr.me td:last-child {
+    border-radius: 0 10px 10px 0;
+  }
+  .lobby-board tr.me td:nth-child(2) {
+    color: var(--lg-tint-blue-ink);
+    font-weight: 600;
+  }
+
+  /* In-Game Header */
+  .header {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+  }
+  .title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+  }
+  .player {
+    color: var(--player);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .player::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--player);
+    flex-shrink: 0;
+  }
+  .title-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: rgba(255, 255, 255, 0.44);
+    border: 1px solid rgba(255, 255, 255, 0.74);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .timer {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text);
+  }
+  .timer:empty { display: none; }
+  .timer.urgent {
+    color: var(--lg-tint-rose-ink);
+    background: var(--lg-tint-rose-bg);
+    border: 1px solid var(--lg-tint-rose-border);
+    box-shadow: var(--lg-tint-rose-shadow);
+    padding: 1px 8px;
+    border-radius: 999px;
+  }
+
+  /* Liquid Pebble Digit Slots — True Cut-Glass */
+  .boxes {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  @keyframes boxes-win-pulse {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.03); }
+    100% { transform: scale(1); }
+  }
+  .boxes.is-win-pulse {
+    animation: boxes-win-pulse 460ms var(--ease-spring-elastic);
+  }
+  .boxes.is-win-pulse .box {
+    border: 1px solid var(--lg-tint-green-border);
+    background: var(--lg-tint-green-bg);
+    color: var(--lg-tint-green-ink);
+    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
+  }
+  .box {
+    appearance: none;
+    cursor: pointer;
+    flex: 1 1 0;
+    max-width: 88px;
+    aspect-ratio: 88 / 80;
+    padding: 0;
+    position: relative;
+    border-radius: 20px;
+    border: 1px solid var(--lg-light-primary-border);
+    background: var(--lg-light-primary-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: var(--lg-light-primary-shadow);
+    color: #11161C;
+    text-shadow: none;
+    display: grid;
+    place-items: center;
+    font-family: var(--font-mono);
+    font-size: clamp(28px, 9vw, 40px);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), color 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  .box:active, .box[data-pressed="true"] {
+    box-shadow: var(--lg-light-primary-shadow-active);
+  }
+  .box.active {
+    background: var(--lg-tint-blue-bg);
+    border: 1px solid var(--lg-tint-blue-border);
+    color: var(--lg-tint-blue-ink);
+    box-shadow: var(--lg-tint-blue-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+  }
+  .box.active:active, .box.active[data-pressed="true"] {
+    box-shadow: var(--lg-tint-blue-shadow-active), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+  }
+  .box.active::after {
+    content: "";
+    position: absolute;
+    bottom: 12px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 20px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--lg-tint-blue-ink);
+    opacity: 0.72;
+    animation: lgCursorPulse 1.4s ease-in-out infinite;
+  }
+  .box.filled {
+    background: var(--lg-light-primary-bg);
+    border: 1px solid var(--lg-light-primary-border);
+    box-shadow: var(--lg-light-primary-shadow);
+    color: #11161C;
+  }
+  .box.filled:active, .box.filled[data-pressed="true"] {
+    box-shadow: var(--lg-light-primary-shadow-active);
+  }
+  .box.duplicate {
+    background: var(--lg-tint-rose-bg);
+    border: 1px solid var(--lg-tint-rose-border);
+    color: var(--lg-tint-rose-ink);
+    box-shadow: var(--lg-tint-rose-shadow);
+  }
+  .box.duplicate:active, .box.duplicate[data-pressed="true"] {
+    box-shadow: var(--lg-tint-rose-shadow-active);
+  }
+
+  /* 4x10 Deduction Matrix — Silky Pastel Frosted Card */
+  .marks {
+    margin-top: 14px;
+    padding: 10px 8px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.64) 0%, rgba(253, 249, 255, 0.50) 52%, rgba(255, 255, 255, 0.58) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+      0 10px 26px -10px rgba(72, 64, 58, 0.12),
+      0 2px 6px rgba(72, 64, 58, 0.05);
+    border-radius: 24px;
+    display: grid;
+    grid-template-columns: auto repeat(10, 1fr);
+    gap: 4px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+  .mark-row { display: contents; }
+  .marks .label {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding-right: 6px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .mark {
+    aspect-ratio: 1;
+    max-height: 34px;
+    border: 1px solid rgba(94, 100, 118, 0.14);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.50);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.86);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: clamp(11px, 3vw, 14px);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    padding: 0;
+    position: relative;
+    display: grid;
+    place-items: center;
+    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), color 120ms var(--ease-out), transform 120ms ease-out;
+  }
+  .mark::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+  }
+  .mark.maybe {
+    background: var(--lg-tint-green-bg);
+    border: 1px solid var(--lg-tint-green-border);
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-green-shadow);
+    font-weight: 600;
+  }
+  .mark.maybe::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    right: 3px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--lg-tint-green-ink);
+    animation: mark-dot-in 220ms var(--ease-spring-elastic);
+  }
+  @keyframes mark-dot-in {
+    from { opacity: 0; transform: scale(0.4); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  @keyframes mark-not-nudge {
+    0% { transform: scale(0.92); }
+    55% { transform: scale(1.04) translateX(-1px); }
+    100% { transform: scale(1); }
+  }
+  .mark.not {
+    background: var(--lg-tint-rose-bg);
+    border: 1px solid var(--lg-tint-rose-border);
+    color: var(--lg-tint-rose-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-rose-shadow);
+    font-weight: 500;
+    text-decoration: line-through;
+    text-decoration-thickness: 1.5px;
+    opacity: 0.92;
+    animation: mark-not-nudge 180ms var(--ease-out);
+  }
+  .marks-hint {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.45;
+    white-space: pre-line;
+    text-align: center;
+    margin-top: 6px;
+    flex-shrink: 0;
+  }
+
+  /* History & Watch Tables — Silky Pastel Frosted Card */
+  .history {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    margin-top: 12px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.64) 0%, rgba(253, 249, 255, 0.50) 52%, rgba(255, 255, 255, 0.58) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid rgba(255, 255, 255, 0.84);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
+      0 10px 26px -10px rgba(72, 64, 58, 0.12),
+      0 2px 6px rgba(72, 64, 58, 0.05);
+    border-radius: 24px;
+  }
+  table { width: 100%; border-collapse: collapse; text-align: center; }
+  thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--lg-tabs-surface-color);
+    background-image: linear-gradient(var(--lg-trough-bg), var(--lg-trough-bg));
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--lg-trough-border);
+    box-shadow: var(--lg-trough-shadow);
+    z-index: 1;
+  }
+  tbody tr { transition: background-color 120ms var(--ease-out); }
+  tbody tr:nth-child(even) { background: rgba(72, 64, 58, 0.022); }
+  tbody tr:hover { background: var(--surface-hover); }
+  td {
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  td.guess-cell {
+    letter-spacing: 0.14em;
+    color: var(--text);
+  }
+  td.guess-cell.win { color: var(--lg-tint-green-ink); }
+  td.n {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    width: 36px;
+  }
+  .result-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 58px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: var(--lg-light-primary-bg);
+    border: 1px solid var(--lg-light-primary-border);
+    box-shadow: inset 0 1px 0.5px rgba(255, 255, 255, 0.90), 0 1px 3px rgba(72, 64, 58, 0.06);
+    color: #11161C;
+    text-shadow: none;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+  }
+  .result-pill.win {
+    background: var(--lg-tint-green-bg);
+    border: 1px solid var(--lg-tint-green-border);
+    color: var(--lg-tint-green-ink);
+    box-shadow: var(--lg-tint-green-shadow);
+  }
+  .watch-scroll td { padding: 5px 8px; font-size: 15px; }
+
+  /* Keypad View & Feedback Banner */
+  #keypad-view .notice {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    max-width: 100%;
+    min-height: 44px;
+    margin: auto 0;
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--lg-tint-blue-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--lg-tint-blue-border);
+    box-shadow: var(--lg-tint-blue-shadow);
+    color: var(--lg-tint-blue-ink);
+    text-shadow: none;
+    font-family: var(--font-mono);
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    font-variant-numeric: tabular-nums;
+  }
+  #keypad-view .notice:empty {
+    visibility: hidden;
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  #keypad-view .notice[data-kind="win"] {
+    background: var(--lg-tint-green-bg);
+    border-color: var(--lg-tint-green-border);
+    color: var(--lg-tint-green-ink);
+    box-shadow: var(--lg-tint-green-shadow);
+  }
+  #keypad-view .notice[data-kind="warn"],
+  #keypad-view .notice[data-kind="zero"] {
+    background: var(--lg-tint-amber-bg);
+    border-color: var(--lg-tint-amber-border);
+    color: var(--lg-tint-amber-ink);
+    box-shadow: var(--lg-tint-amber-shadow);
+  }
+  #keypad-view .notice[data-kind="warn"] {
+    font-family: var(--font);
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 96px));
+    justify-content: center;
+    gap: 12px 14px;
+    margin-top: auto;
+    flex-shrink: 0;
+  }
+  .key {
+    height: clamp(54px, 9.2dvh, 72px);
+    border: 1px solid var(--lg-light-primary-border);
+    border-radius: 20px;
+    background: var(--lg-light-primary-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: var(--lg-light-primary-shadow);
+    color: #11161C;
+    text-shadow: none;
+    font-family: var(--font-mono);
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 120ms ease-out;
+  }
+  .key:active, .key[data-pressed="true"] {
+    box-shadow: var(--lg-light-primary-shadow-active);
+  }
+  .key.send {
+    grid-column: span 2;
+    border-radius: 999px;
+    background: var(--lg-tint-green-bg);
+    border: 1px solid var(--lg-tint-green-border);
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    box-shadow: var(--lg-tint-green-shadow);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .key.send:hover { background: var(--lg-tint-green-bg-hover); }
+  }
+  .key.send:active, .key.send[data-pressed="true"] {
+    background: var(--lg-tint-green-bg);
+    box-shadow: var(--lg-tint-green-shadow-active);
+  }
+
+  /* Mobile Segmented Sliding Pill Switcher (WebGL2 Liquid Glass Lens) */
+  .switch-view {
+    display: flex;
+    justify-content: center;
+    margin-top: 10px;
+    padding: 4px 0 2px;
+    flex-shrink: 0;
+  }
+  .seg-track,
+  #mobile-seg-track {
+    position: relative;
+    overflow: visible;
+    display: inline-grid;
+    grid-template-columns: 1fr 1fr;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--lg-trough-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--lg-trough-border);
+    box-shadow: var(--lg-trough-shadow);
+  }
+  .seg-thumb,
+  #mobile-seg-thumb {
+    position: absolute;
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc(50% - 3px);
+    border-radius: 999px;
+    background: var(--lg-tabs-lens-color);
+    border: none;
+    box-shadow: inset 0 1px 0.5px #FFFFFF, 0 0 0 0.5px rgba(15, 23, 42, 0.09), 0 2px 6px -1px rgba(15, 23, 42, 0.12);
+    transform: translateX(0%);
+    transition: transform 280ms var(--ease-lg-liquid-unfold), opacity 120ms var(--ease-out);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .seg-thumb.is-lg-spring-driven {
+    transition: opacity 120ms var(--ease-out);
+  }
+  .seg-track[data-active="keypad"] .seg-thumb:not(.is-lg-spring-driven) {
+    transform: translateX(100%);
+  }
+  #mobile-seg-track[data-glass-moving] #mobile-seg-thumb,
+  #mobile-seg-track[data-glass-traveling] #mobile-seg-thumb {
+    opacity: 0 !important;
+  }
+  .seg-btn {
+    position: relative;
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 112px;
+    height: 38px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 999px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--muted);
+    font: 700 13px var(--font);
+    cursor: pointer;
+    transition: color 160ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .seg-btn svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+    flex-shrink: 0;
+  }
+  .seg-btn[aria-pressed="true"] {
+    color: var(--text);
+  }
+  .seg-btn:not(:disabled):hover {
+    transform: none;
+    filter: none;
+  }
+  .seg-btn[aria-pressed="false"]:hover {
+    color: var(--text);
+  }
+  .view.is-entering {
+    animation: lgSwapIn 220ms var(--ease-lg-liquid-unfold);
+  }
+
+  /* Liquid Glass Header Dropdown Popovers (Rules & Leave/Replay) */
+  #headerPopoverPortal .rules-popover {
+    width: min(300px, calc(100vw - 24px));
+    padding: 16px 14px 14px;
+    gap: 0;
+    text-align: center;
+  }
+  #headerPopoverPortal .leave-popover {
+    min-width: 184px;
+    padding: 6px;
+    gap: 2px;
+  }
+  #leave-menu .lg-dropdown-item {
+    border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  #leave-menu .lg-dropdown-item.is-danger {
+    color: var(--lg-tint-rose-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #leave-menu .lg-dropdown-item.is-danger:hover {
+      background: var(--lg-tint-rose-bg);
+      border-color: var(--lg-tint-rose-border);
+      box-shadow: var(--lg-tint-rose-shadow);
+      color: var(--lg-tint-rose-ink-armed);
+    }
+  }
+  .rules-title {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .rules-body {
+    white-space: pre-line;
+    line-height: 1.78;
+    font-size: 13.5px;
+    color: var(--text);
+    margin-bottom: 12px;
+    text-align: left;
+    padding: 12px 14px;
+    background: var(--lg-trough-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    border: 1px solid var(--lg-trough-border);
+    box-shadow: var(--lg-trough-shadow);
+    border-radius: 18px;
+  }
+  .rules-close {
+    width: 100%;
+    height: 44px;
+    border: 1px solid var(--lg-tint-green-border);
+    border-radius: 999px;
+    background: var(--lg-tint-green-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: var(--lg-tint-green-ink);
+    text-shadow: none;
+    box-shadow: var(--lg-tint-green-shadow);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.015em;
+    cursor: pointer;
+    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 100ms ease-out, transform 120ms ease-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .rules-close:hover { background: var(--lg-tint-green-bg-hover); }
+  }
+  .rules-close:active, .rules-close[data-pressed="true"] {
+    box-shadow: var(--lg-tint-green-shadow-active);
+    background: var(--lg-tint-green-bg);
+  }
+
   .hidden { display: none !important; }
 
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    .app {
+      background: var(--surface);
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+    }
+    .action-card, .watch, .lobby-board, .history, .marks {
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+      box-shadow: none;
+    }
+    .start, .lobby-btn.ready, .lobby-btn.join, .lobby-btn.done, .key.send, .rules-close, .mark.maybe, .watch-player.won, .result-pill.win, #keypad-view .notice[data-kind="win"] {
+      background: var(--lg-tint-green-solid);
+      border-color: var(--lg-tint-green-ink);
+      color: var(--lg-tint-green-ink);
+    }
+    .name-save, .box.active, .watch-player.selected, #keypad-view .notice {
+      background: var(--lg-tint-blue-solid);
+      border-color: var(--lg-tint-blue-ink);
+      color: var(--lg-tint-blue-ink);
+    }
+    .watch-player.playing, #keypad-view .notice[data-kind="warn"], #keypad-view .notice[data-kind="zero"] {
+      background: var(--lg-tint-amber-solid);
+      border-color: var(--lg-tint-amber-ink);
+      color: var(--lg-tint-amber-ink);
+    }
+    .box.duplicate, .mark.not, .timer.urgent {
+      background: var(--lg-tint-rose-solid);
+      border-color: var(--lg-tint-rose-ink);
+      color: var(--lg-tint-rose-ink);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .boxes.is-win-pulse, .box.active::after, .mark.maybe::after, .mark.not, .view.is-entering, #lobby-view .watch.picked .watch-scroll { animation: none; }
+    .playing-track, .lang-btn, .theme-btn, .icon-btn, .target-input, .name-row, .name-save, .start, .watch-player, .box, .mark, .key, .rules-close, .seg-thumb, .seg-btn, tbody tr { transition: none; }
+  }
   @media (max-width: 480px) {
-    .app { width: 100vw; height: 100dvh; padding: 12px; }
+    .app {
+      width: 100vw;
+      height: 100dvh;
+      border: none;
+      border-radius: 0;
+      box-shadow: none;
+      padding: 12px;
+    }
+    .icon-btn { min-width: 44px; min-height: 44px; }
+    .lobby-board { padding: 12px; }
+    .lobby-board td { padding: 7px 4px; }
+    .lobby-board td:first-child { width: 24px; padding-left: 8px; }
+    .lobby-board td:nth-child(2) { max-width: 88px; }
+    .lobby-board td:nth-child(n+3) { font-size: 10.5px; padding-right: 4px; }
+    .lobby-board td:last-child { padding-right: 8px; }
+  }
+  @media (max-width: 899px) {
+    .app.playing .playing-viewport {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+    }
+    .app.playing .playing-track {
+      display: flex;
+      width: 200%;
+      height: 100%;
+      flex-shrink: 0;
+      will-change: transform;
+      transform: translate3d(0%, 0, 0);
+      transition: transform 340ms var(--ease-lg-liquid-unfold);
+    }
+    .app.playing .playing-track[data-view="keypad"] {
+      transform: translate3d(-50%, 0, 0);
+    }
+    .app.playing .playing-track.is-dragging {
+      transition: none;
+    }
+    .app.playing #note-view,
+    .app.playing #keypad-view {
+      display: flex !important;
+      flex: 0 0 50%;
+      width: 50%;
+      min-width: 0;
+      min-height: 0;
+      padding: 0 2px;
+    }
   }
   @media (min-width: 900px) {
-    .app.playing { width: 880px; }
-    .app.playing #note-view, .app.playing #keypad-view { display: flex !important; }
-    .app.playing #keypad-view { justify-content: center; }
-    .app.playing .switch-view, .app.playing #keypad-view .header,
+    .app.playing {
+      width: min(920px, 96vw);
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      gap: 0;
+      padding: 24px 28px;
+    }
+    .app.playing .playing-viewport,
+    .app.playing .playing-track {
+      display: contents;
+      transform: none !important;
+    }
+    .app.playing #note-view,
+    .app.playing #keypad-view {
+      display: flex !important;
+      min-height: 0;
+      width: auto;
+      flex: auto;
+    }
+    .app.playing #note-view {
+      padding-right: 28px;
+      border-right: 1px solid var(--line);
+    }
+    .app.playing #keypad-view {
+      padding-left: 28px;
+      justify-content: center;
+    }
+    .app.playing .switch-view,
+    .app.playing #keypad-view .header,
     .app.playing #keypad-view .boxes { display: none; }
+    .app.playing #keypad-view .notice { margin: 20px 0 28px; }
+    .app.playing #keypad-view .keys { margin-top: 0; }
+    .app.watching.playing #keypad-view .notice { margin: 0 0 8px; }
   }
 </style>
 __SHARED__
 </head>
 <body>
 <div class="app" id="app">
-  <div id="rules" class="rules hidden">
-    <button class="rules-shade" data-rules="close"></button>
-    <div class="rules-panel">
-      <div class="rules-title" data-i18n="rules_title"></div>
-      <div class="rules-body" id="rules-body"></div>
-      <button class="rules-close" data-rules="close" data-i18n="rules_close"></button>
-    </div>
-  </div>
-  <button class="lang-btn" data-lang-toggle data-i18n="lang_toggle"></button>
-
   <div id="connect-view" class="view lobby">
-    <div class="lobby-top">
-      <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+    <div class="view-topbar">
+      <div class="topbar-left">
+        <button type="button" class="lang-btn lg-tactile" data-lang-toggle data-i18n="lang_toggle"></button>
+        <button type="button" class="theme-btn lg-tactile" data-theme-toggle></button>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+      </div>
     </div>
-    <div class="title">1A2B</div>
-    <div class="connect-label" data-i18n="connect_target"></div>
-    <input class="target-input" id="target" autocomplete="off" spellcheck="false">
-    <button class="start" data-connect data-i18n="connect"></button>
-    <div class="notice" data-label="notice"></div>
+    <div class="hero">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
+        <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
+        <circle cx="30.25" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="1.5" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <circle cx="9.75" cy="30.25" r="2.75" fill="var(--text)"/>
+        <rect x="22" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--text)"/>
+        <circle cx="30.25" cy="30.25" r="2.75" fill="var(--surface)"/>
+      </svg>
+      <div class="title">1A2B</div>
+    </div>
+    <div class="action-card">
+      <div class="connect-label" data-i18n="connect_target"></div>
+      <input class="target-input" id="target" autocomplete="off" spellcheck="false">
+      <button type="button" class="start lg-tactile" data-connect data-i18n="connect"></button>
+      <div class="notice" data-label="notice"></div>
+    </div>
   </div>
 
   <div id="lobby-view" class="view lobby hidden">
-    <div class="lobby-top">
-      <span class="confirm-hint" data-confirm="q" data-i18n="confirm_leave"></span>
-      <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-      <button class="icon-btn quit" data-cmd="q" data-i18n-title="leave_server">__ICON_x__</button>
+    <div class="view-topbar">
+      <div class="topbar-left">
+        <button type="button" class="lang-btn lg-tactile" data-lang-toggle data-i18n="lang_toggle"></button>
+        <button type="button" class="theme-btn lg-tactile" data-theme-toggle></button>
+      </div>
+      <div class="topbar-right">
+        <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+        <button type="button" class="icon-btn quit" data-cmd="q" data-i18n-title="leave_server" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
+      </div>
     </div>
-    <div class="title">1A2B</div>
+    <div class="hero">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
+        <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
+        <circle cx="30.25" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="1.5" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <circle cx="9.75" cy="30.25" r="2.75" fill="var(--text)"/>
+        <rect x="22" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--text)"/>
+        <circle cx="30.25" cy="30.25" r="2.75" fill="var(--surface)"/>
+      </svg>
+      <div class="title">1A2B</div>
+    </div>
     <div class="server" data-label="server"></div>
-    <div class="lobby-count" data-label="lobby"></div>
-    <div class="name-row">
-      <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
-      <button class="name-save" data-save-name data-i18n="save"></button>
+    <div class="action-card">
+      <div class="lobby-count" data-label="lobby"></div>
+      <div class="name-row">
+        <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
+        <button type="button" class="name-save lg-tactile" data-save-name data-i18n="save"></button>
+      </div>
+      <div class="name-hint" id="name-hint" data-i18n="name_hint"></div>
+      <button type="button" class="start lobby-btn lg-tactile" id="lobby-btn" data-cmd="j">
+        <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
+      </button>
+      <div class="notice" data-label="notice"></div>
     </div>
-    <div class="name-hint" id="name-hint" data-i18n="name_hint"></div>
-    <button class="start lobby-btn" id="lobby-btn" data-cmd="j">
-      <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
-    </button>
-    <div class="notice" data-label="notice"></div>
     <div class="watch">
       <div class="watch-hint"></div>
       <div class="watch-players"></div>
       <div class="watch-scroll">
         <table>
-          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
+          <thead><tr><th>#</th><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
           <tbody class="watch-history"></tbody>
         </table>
       </div>
@@ -200,67 +1454,80 @@ __SHARED__
     </div>
   </div>
 
-  <div id="note-view" class="view hidden">
-    <div class="header">
-      <div class="title-row">
-        <div class="player" data-label="number"></div>
-        <div class="title-actions">
-          <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
-          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-          <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
+  <div class="playing-viewport" id="playing-viewport">
+    <div class="playing-track" id="playing-track" data-view="note">
+      <div id="note-view" class="view hidden">
+        <div class="header">
+          <div class="title-row">
+            <div class="player" data-label="number"></div>
+            <div class="title-actions">
+              <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+              <button type="button" class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
+            </div>
+          </div>
+          <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
+        </div>
+        <div class="boxes"></div>
+        <div class="marks" id="marks"></div>
+        <div class="marks-hint" data-i18n="marks_hint"></div>
+        <div class="history">
+          <table>
+            <thead><tr><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
+            <tbody id="history"></tbody>
+          </table>
         </div>
       </div>
-      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
-    </div>
-    <div class="boxes"></div>
-    <div class="marks" id="marks"></div>
-    <div class="marks-hint" data-i18n="marks_hint"></div>
-    <div class="history">
-      <table>
-        <thead><tr><th>guess</th><th>1a2b</th></tr></thead>
-        <tbody id="history"></tbody>
-      </table>
-    </div>
-    <div class="bar switch-view">
-      <button class="icon-btn" data-view="keypad" data-i18n-title="keypad_view">__ICON_keyboard__</button>
+
+      <div id="keypad-view" class="view hidden">
+        <div class="header">
+          <div class="title-row">
+            <div class="player" data-label="number"></div>
+            <div class="title-actions">
+              <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+              <button type="button" class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
+            </div>
+          </div>
+          <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
+        </div>
+        <div class="boxes"></div>
+        <div class="notice" data-label="notice"></div>
+        <div class="keys">
+          <button type="button" class="key lg-tactile" data-digit="1">1</button><button type="button" class="key lg-tactile" data-digit="2">2</button><button type="button" class="key lg-tactile" data-digit="3">3</button>
+          <button type="button" class="key lg-tactile" data-digit="4">4</button><button type="button" class="key lg-tactile" data-digit="5">5</button><button type="button" class="key lg-tactile" data-digit="6">6</button>
+          <button type="button" class="key lg-tactile" data-digit="7">7</button><button type="button" class="key lg-tactile" data-digit="8">8</button><button type="button" class="key lg-tactile" data-digit="9">9</button>
+          <button type="button" class="key lg-tactile" data-digit="0">0</button>
+          <button type="button" class="key send lg-tactile" data-submit data-i18n-title="submit">__ICON_send__</button>
+        </div>
+        <div class="watch">
+          <div class="watch-hint"></div>
+          <div class="watch-players"></div>
+          <div class="watch-scroll">
+            <table>
+              <thead><tr><th>#</th><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
+              <tbody class="watch-history"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
-  <div id="keypad-view" class="view hidden">
-    <div class="header">
-      <div class="title-row">
-        <div class="player" data-label="number"></div>
-        <div class="title-actions">
-          <span class="confirm-hint" data-confirm="x" data-i18n="confirm_leave"></span>
-          <button class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-          <button class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round">__ICON_x__</button>
-        </div>
-      </div>
-      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
-    </div>
-    <div class="boxes"></div>
-    <div class="notice" data-label="notice"></div>
-    <div class="keys">
-      <button class="key" data-digit="1">1</button><button class="key" data-digit="2">2</button><button class="key" data-digit="3">3</button>
-      <button class="key" data-digit="4">4</button><button class="key" data-digit="5">5</button><button class="key" data-digit="6">6</button>
-      <button class="key" data-digit="7">7</button><button class="key" data-digit="8">8</button><button class="key" data-digit="9">9</button>
-      <button class="key" data-digit="0">0</button>
-      <button class="key send" data-submit data-i18n-title="submit">__ICON_send__</button>
-    </div>
-    <div class="watch">
-      <div class="watch-hint"></div>
-      <div class="watch-players"></div>
-      <div class="watch-scroll">
-        <table>
-          <thead><tr><th>#</th><th>guess</th><th>1a2b</th></tr></thead>
-          <tbody class="watch-history"></tbody>
-        </table>
-      </div>
-    </div>
-    <div class="bar switch-view">
-      <button class="icon-btn" data-view="note" data-i18n-title="note_view">__ICON_notebook-text__</button>
+  <div class="bar switch-view">
+    <div class="seg-track" id="mobile-seg-track" data-active="note">
+      <div class="seg-thumb" id="mobile-seg-thumb" aria-hidden="true"></div>
+      <button type="button" class="seg-btn" data-view="note" aria-pressed="true">__ICON_notebook-text__<span data-i18n="tab_note"></span></button>
+      <button type="button" class="seg-btn" data-view="keypad" aria-pressed="false">__ICON_keyboard__<span data-i18n="tab_keypad"></span></button>
     </div>
   </div>
+</div>
+<div id="headerPopoverPortal">
+  <button type="button" class="lg-popover-backdrop" id="popover-backdrop" data-close-popovers="1" tabindex="-1" aria-hidden="true"></button>
+  <div id="rules" class="rb-header-popover rules-popover" data-lg-select-panel="1" data-lg-select-state="closed" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="rules-title" id="rules-title" data-i18n="rules_title" style="--glass-i: 0"></div>
+    <div class="rules-body" id="rules-body" style="--glass-i: 1"></div>
+    <button type="button" class="rules-close lg-tactile" data-rules="close" data-i18n="rules_close" style="--glass-i: 2"></button>
+  </div>
+  <div id="leave-menu" class="rb-header-popover leave-popover" data-lg-select-panel="1" data-lg-select-state="closed" role="menu"></div>
 </div>
 <script>
   applyLang();
@@ -268,9 +1535,104 @@ __SHARED__
   const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
   let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
   let typed = newSlots(4);
+  let lastTypedSnapshot = typed.slice();
   let view = "note";
+  let lastView = "";
   let rulesOpen = false;
+  let leaveMenuOpen = false;
+  let leaveMenuPlaying = false;
+  let lastRulesOrigin = null;
+  let lastLeaveOrigin = null;
+  let wasPlaying = false;
   let marks = newMarks(4);
+  let lastNoticeId = null;
+  let lastLobbyBtnState = "";
+  let lastLobbyCount = "";
+  let lastHistoryKeys = new Set();
+  let historyPrimed = false;
+  let lastWatchNumber = 0;
+  let lastWatchHistoryKeys = new Set();
+  let watchHistoryPrimed = false;
+  let winPulseTimer = 0;
+
+  const SUCCESS_KINDS = new Set(["named", "ready", "reconnected", "resumed", "start", "joined"]);
+  const WARNING_KINDS = new Set([
+    "too_fast", "time_warning", "reconnecting", "unready", "forfeit",
+    "cannot_watch", "busy", "round_timeout", "round_end", "round_stopped"
+  ]);
+  const ERROR_KINDS = new Set([
+    "duplicate", "connect_error", "bad_target", "disconnected", "kicked",
+    "name_taken", "name_too_long", "name_invalid", "name_reserved", "name_locked", "resume_failed"
+  ]);
+
+  function triggerWinPulse() {
+    clearTimeout(winPulseTimer);
+    document.querySelectorAll(".boxes").forEach((container) => {
+      container.classList.remove("is-win-pulse");
+      void container.offsetWidth;
+      container.classList.add("is-win-pulse");
+    });
+    winPulseTimer = setTimeout(() => {
+      document.querySelectorAll(".boxes").forEach((container) => container.classList.remove("is-win-pulse"));
+    }, 900);
+  }
+
+  function formatIslandText(raw) {
+    return String(raw || "").replace(/\s*\n\s*/g, " · ").trim();
+  }
+
+  function handleNoticeFeedback(nextState, nextLabels) {
+    const noticeId = Number(nextState.notice_id) || 0;
+    if (lastNoticeId === null) {
+      lastNoticeId = noticeId;
+      return;
+    }
+    if (!noticeId || noticeId === lastNoticeId) return;
+    lastNoticeId = noticeId;
+
+    const kind = nextState.notice_kind || "";
+    const text = formatIslandText(nextLabels && nextLabels.notice);
+    if (!text) return;
+
+    const winResult = nextState.length + "A0B";
+    const infoResult = nextState.notice_info && nextState.notice_info.result ? String(nextState.notice_info.result) : "";
+    const islandKey = "notice-" + noticeId;
+
+    if (kind === "win" || (kind === "result" && (infoResult === winResult || text.includes(winResult)))) {
+      showIsland("success", text, { celebrate: true, durationMs: 3600, key: islandKey });
+      triggerHaptic("success");
+      triggerWinPulse();
+      return;
+    }
+    if (kind === "result") {
+      const resultMatch = text.match(/(\d+A\d+B)/);
+      const token = infoResult || (resultMatch ? resultMatch[1] : "");
+      const noticeEl = document.querySelector("#keypad-view .notice");
+      if (token === "0A0B") {
+        showIsland("warning", text, { key: islandKey });
+        if (noticeEl) shake(noticeEl);
+        triggerHaptic("warning");
+      } else if (/^\d+A\d+B$/.test(token)) {
+        showIsland("info", text, { key: islandKey });
+        if (noticeEl) animateRoll(noticeEl, -1);
+        triggerHaptic("selection");
+      } else {
+        showIsland("error", text, { key: islandKey });
+        triggerHaptic("error");
+      }
+      return;
+    }
+    if (SUCCESS_KINDS.has(kind)) {
+      showIsland("success", text, { key: islandKey });
+      triggerHaptic("success");
+    } else if (WARNING_KINDS.has(kind)) {
+      showIsland("warning", text, { key: islandKey });
+      triggerHaptic("warning");
+    } else if (ERROR_KINDS.has(kind)) {
+      showIsland("error", text, { key: islandKey });
+      triggerHaptic("error");
+    }
+  }
 
   function newMarks(length) {
     return Array.from({ length }, () => Array(10).fill(MARK_NONE));
@@ -280,9 +1642,184 @@ __SHARED__
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   }
 
-  function setRules(open) {
-    rulesOpen = open;
-    render();
+  // Default fallback dropdown bridge; enhanced by glass-popup.js module when loaded.
+  window.__openGlassDropdown = (menuEl, _originEl, items, _onClosed) => {
+    if (!menuEl) return;
+    if (Array.isArray(items)) {
+      items.forEach((el, idx) => {
+        if (el && el.style) el.style.setProperty("--glass-i", String(idx));
+      });
+    }
+    menuEl.dataset.lgSelectState = "open";
+  };
+  window.__closeGlassDropdown = (menuEl, onClosed) => {
+    if (!menuEl) return;
+    menuEl.dataset.lgSelectState = "closed";
+    menuEl.style.transform = "";
+    menuEl.style.opacity = "";
+    menuEl.style.clipPath = "";
+    if (typeof onClosed === "function") onClosed();
+  };
+
+  function anyPopoverOpen() {
+    return rulesOpen || leaveMenuOpen;
+  }
+
+  function syncPopoverBackdrop() {
+    const backdrop = document.getElementById("popover-backdrop");
+    if (backdrop) backdrop.classList.toggle("is-open", anyPopoverOpen());
+  }
+
+  function positionHeaderPopover(menuEl, originEl, preferredWidth) {
+    if (!menuEl || !originEl) return;
+    const margin = 12;
+    const rect = originEl.getBoundingClientRect();
+    const width = menuEl.offsetWidth || preferredWidth;
+    const height = menuEl.offsetHeight || 120;
+    const left = Math.max(margin, Math.min(window.innerWidth - width - margin, rect.right - width));
+    let top = rect.bottom + 8;
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, rect.top - height - 8);
+    }
+    menuEl.style.left = Math.round(left + width / 2) + "px";
+    menuEl.style.top = Math.round(top) + "px";
+    menuEl.style.transformOrigin = Math.round(rect.left + rect.width / 2 - left) + "px top";
+  }
+
+  function makeMenuIcon(kind) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("width", "17");
+    svg.setAttribute("height", "17");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    const add = (tag, attrs) => {
+      const node = document.createElementNS(ns, tag);
+      Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+      svg.appendChild(node);
+    };
+    if (kind === "rotate-ccw") {
+      add("path", { d: "M3 12a9 9 0 1 0 3-6.7L3 8" });
+      add("path", { d: "M3 3v5h5" });
+    } else if (kind === "log-out") {
+      add("path", { d: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" });
+      add("polyline", { points: "16 17 21 12 16 7" });
+      add("line", { x1: "21", y1: "12", x2: "9", y2: "12" });
+    } else {
+      add("line", { x1: "18", y1: "6", x2: "6", y2: "18" });
+      add("line", { x1: "6", y1: "6", x2: "18", y2: "18" });
+    }
+    return svg;
+  }
+
+  function buildLeaveMenuItem(action, labelKey, iconKind, isDanger, index) {
+    const btn = element("button", isDanger ? "lg-dropdown-item is-danger" : "lg-dropdown-item");
+    btn.type = "button";
+    btn.setAttribute("role", "menuitem");
+    btn.dataset.leaveAction = action;
+    btn.style.setProperty("--glass-i", String(index));
+    const text = document.createElement("span");
+    text.textContent = t(labelKey);
+    btn.append(makeMenuIcon(iconKind), text);
+    return btn;
+  }
+
+  function setRules(open, originEl = null) {
+    const dialog = document.getElementById("rules");
+    if (!dialog) return;
+    if (open) {
+      if (leaveMenuOpen) setLeaveMenu(false);
+      if (rulesOpen && (!originEl || originEl === lastRulesOrigin)) {
+        setRules(false);
+        return;
+      }
+      const anchor = originEl || lastRulesOrigin || document.querySelector(".icon-btn.help");
+      lastRulesOrigin = anchor;
+      rulesOpen = true;
+      document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
+      syncPopoverBackdrop();
+      positionHeaderPopover(dialog, anchor, Math.min(300, window.innerWidth - 24));
+      const items = [
+        document.getElementById("rules-title"),
+        document.getElementById("rules-body"),
+        dialog.querySelector(".rules-close")
+      ].filter(Boolean);
+      triggerHaptic("tap");
+      window.__openGlassDropdown(dialog, anchor, items);
+      return;
+    }
+    if (!rulesOpen) return;
+    rulesOpen = false;
+    syncPopoverBackdrop();
+    window.__closeGlassDropdown(dialog);
+  }
+
+  function setLeaveMenu(open, originEl = null) {
+    const menu = document.getElementById("leave-menu");
+    if (!menu) return;
+    if (open) {
+      if (!state.online) return;
+      if (rulesOpen) setRules(false);
+      if (leaveMenuOpen && (!originEl || originEl === lastLeaveOrigin)) {
+        setLeaveMenu(false);
+        return;
+      }
+      if (lastLeaveOrigin) lastLeaveOrigin.setAttribute("aria-expanded", "false");
+      const anchor = originEl || lastLeaveOrigin || document.querySelector(".quit");
+      lastLeaveOrigin = anchor;
+      if (anchor) anchor.setAttribute("aria-expanded", "true");
+      leaveMenuOpen = true;
+      leaveMenuPlaying = Boolean(state.playing);
+      const items = leaveMenuPlaying
+        ? [
+            buildLeaveMenuItem("replay", "replay_round", "rotate-ccw", false, 0),
+            buildLeaveMenuItem("quit", "quit_server", "log-out", true, 1)
+          ]
+        : [
+            buildLeaveMenuItem("cancel", "cancel_action", "x", false, 0),
+            buildLeaveMenuItem("quit", "leave_server", "log-out", true, 1)
+          ];
+      menu.replaceChildren(...items);
+      syncPopoverBackdrop();
+      positionHeaderPopover(menu, anchor, 184);
+      triggerHaptic("warning");
+      window.__openGlassDropdown(menu, anchor, items);
+      return;
+    }
+    if (!leaveMenuOpen) return;
+    leaveMenuOpen = false;
+    if (lastLeaveOrigin) lastLeaveOrigin.setAttribute("aria-expanded", "false");
+    syncPopoverBackdrop();
+    window.__closeGlassDropdown(menu);
+  }
+
+  function closeAllPopovers() {
+    if (rulesOpen) setRules(false);
+    if (leaveMenuOpen) setLeaveMenu(false);
+  }
+
+  function handleLeaveAction(action) {
+    setLeaveMenu(false);
+    if (action === "replay") {
+      typed = newSlots(state.length);
+      lastTypedSnapshot = typed.slice();
+      marks = newMarks(state.length);
+      lastHistoryKeys = new Set();
+      historyPrimed = false;
+      send("x");
+      triggerHaptic("selection");
+      render();
+    } else if (action === "quit") {
+      send("q");
+      triggerHaptic("warning");
+    } else if (action === "cancel") {
+      triggerHaptic("tap");
+    }
   }
 
   function connect() {
@@ -291,29 +1828,6 @@ __SHARED__
 
   function send(text) {
     if (state.online) post("/send", { text });
-  }
-
-  // 離開要按兩次 第一次只把按鈕變成確認狀態 時間到自動還原
-  const CONFIRM_MS = __CONFIRM_MS__;
-  let armedKey = "", armedUntil = 0;
-  function isArmed(key) {
-    return armedKey === key && performance.now() < armedUntil;
-  }
-
-  function confirmTap(key, action) {
-    if (isArmed(key)) {
-      armedKey = "";
-      action();
-    } else {
-      armedKey = key;
-      armedUntil = performance.now() + CONFIRM_MS;
-      setTimeout(render, CONFIRM_MS + 50);
-    }
-    render();
-  }
-  function renderConfirm() {
-    document.querySelectorAll("[data-confirm]").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.confirm)));
-    document.querySelectorAll(".quit").forEach((el) => el.classList.toggle("armed", isArmed(el.dataset.cmd)));
   }
 
   function newSlots(length) {
@@ -329,29 +1843,63 @@ __SHARED__
     return !typed.includes("");
   }
 
+  function shakeDuplicateBoxes() {
+    const dups = duplicatePositions(typed);
+    document.querySelectorAll(".boxes").forEach((container) => {
+      dups.forEach((index) => {
+        const box = container.children[index];
+        if (box) shake(box);
+      });
+    });
+  }
+
   // 填滿或有重複時 再按數字就清空重來
   function type(digit) {
     if (!state.playing) return;
     if (isFull() || duplicatePositions(typed).size) typed = newSlots(state.length);
-    typed[typed.indexOf("")] = digit;
+    const slotIndex = typed.indexOf("");
+    typed[slotIndex] = digit;
     render();
+    const dups = duplicatePositions(typed);
+    if (dups.size) {
+      shakeDuplicateBoxes();
+      triggerHaptic("error");
+    } else {
+      document.querySelectorAll(".boxes").forEach((container) => {
+        const box = container.children[slotIndex];
+        if (box) animatePop(box, 1.09);
+      });
+      triggerHaptic("selection");
+    }
   }
 
   // 點哪一格就清掉那一格
   function clearSlot(index) {
+    const hadDigit = Boolean(typed[index]);
     typed[index] = "";
     render();
+    if (hadDigit) triggerHaptic("tap");
   }
 
   function backspace() {
     const last = typed.findLastIndex((digit) => digit);
-    if (last >= 0) typed[last] = "";
+    if (last >= 0) {
+      typed[last] = "";
+      triggerHaptic("tap");
+    }
     render();
   }
 
   function submit() {
     if (!state.playing || !isFull()) return;
-    if (!duplicatePositions(typed).size) send(typed.join(""));
+    if (duplicatePositions(typed).size) {
+      shakeDuplicateBoxes();
+      triggerHaptic("error");
+      const dupMsg = lang === "zh" ? "數字不能重複" : "Digits must be unique";
+      showIsland("error", dupMsg, { key: "dup-submit" });
+      return;
+    }
+    send(typed.join(""));
     typed = newSlots(state.length);
     render();
   }
@@ -371,11 +1919,16 @@ __SHARED__
       marks[position][digit] = marks[position][digit] ? MARK_NONE : MARK_MAYBE;
     }
     lastTap = { cell, time: now, mark: marks[position][digit] };
+    triggerHaptic("selection");
     render();
+    const markBtn = document.querySelector('.mark[data-mark="' + cell + '"]');
+    if (markBtn) animatePop(markBtn, 1.12);
   }
 
   function switchView(next) {
+    if (next === view) return;
     view = next;
+    triggerHaptic("selection");
     render();
   }
 
@@ -393,8 +1946,16 @@ __SHARED__
 
   function renderBoxes(container) {
     const duplicates = duplicatePositions(typed);
-    syncChildren(container, state.length, () => element("div", "box")).forEach((box, i) => {
-      box.className = duplicates.has(i) ? "box duplicate" : "box";
+    const nextEmpty = typed.indexOf("");
+    syncChildren(container, state.length, () => {
+      const btn = element("button", "box");
+      btn.type = "button";
+      return btn;
+    }).forEach((box, i) => {
+      const filled = Boolean(typed[i]);
+      const isDup = duplicates.has(i);
+      const isActive = state.playing && !duplicates.size && i === nextEmpty;
+      box.className = "box" + (isDup ? " duplicate" : filled ? " filled lg-tactile" : isActive ? " active" : "");
       box.dataset.slot = i;
       box.textContent = typed[i] || "";
     });
@@ -408,6 +1969,7 @@ __SHARED__
     row.appendChild(label);
     for (let digit = 0; digit < 10; digit++) {
       const cell = element("button", "mark");
+      cell.type = "button";
       cell.textContent = digit;
       cell.dataset.mark = position + ":" + digit;
       row.appendChild(cell);
@@ -428,47 +1990,111 @@ __SHARED__
 
   function renderWatch(panel) {
     const players = state.players || [];
-    syncChildren(panel.querySelector(".watch-players"), players.length, () => element("button", "watch-player"))
-      .forEach((chip, i) => {
-        const player = players[i];
-        chip.className = "watch-player " + player.status + (player.number === state.watch_number ? " selected" : "");
-        chip.dataset.watch = player.number;
-        chip.textContent = player.name || t("number_short", { number: player.number });
-        chip.title = t("chip_title", { status: t(WATCH_STATUS_KEY[player.status]), guesses: player.guesses });
-      });
+    syncChildren(panel.querySelector(".watch-players"), players.length, () => {
+      const btn = element("button", "watch-player lg-tactile");
+      btn.type = "button";
+      const dot = element("span", "watch-dot");
+      dot.setAttribute("aria-hidden", "true");
+      const label = element("span", "watch-name");
+      btn.append(dot, label);
+      return btn;
+    }).forEach((chip, i) => {
+      const player = players[i];
+      chip.className = "watch-player lg-tactile " + player.status + (player.number === state.watch_number ? " selected" : "");
+      chip.dataset.watch = player.number;
+      const label = chip.querySelector(".watch-name");
+      const nameText = player.name || t("number_short", { number: player.number });
+      if (label) label.textContent = nameText;
+      const statusText = t(WATCH_STATUS_KEY[player.status]);
+      chip.title = t("chip_title", { status: statusText, guesses: player.guesses });
+    });
     const history = state.watch_history || [];
     const rows = syncChildren(panel.querySelector(".watch-history"), history.length, () => {
       const row = element("tr", "");
-      row.append(element("td", "n"), element("td", ""), element("td", ""));
+      const resCell = element("td", "");
+      resCell.appendChild(element("span", "result-pill"));
+      row.append(element("td", "n"), element("td", "guess-cell"), resCell);
       return row;
     });
     const winResult = state.length + "A0B";
+    const nextWatchNum = state.watch_number || 0;
+    if (nextWatchNum !== lastWatchNumber) {
+      lastWatchNumber = nextWatchNum;
+      lastWatchHistoryKeys = new Set();
+      watchHistoryPrimed = false;
+    }
+    const currentWatchKeys = new Set();
     history.forEach((item, index) => {
-      const cells = rows[index].children;
+      const rowKey = item.n + ":" + item.guess + ":" + item.result;
+      currentWatchKeys.add(rowKey);
+      const row = rows[index];
+      const cells = row.children;
+      const isWin = item.result === winResult;
       cells[0].textContent = item.n;
       cells[1].textContent = item.guess;
-      cells[2].textContent = item.result;
-      cells[1].className = cells[2].className = item.result === winResult ? "win" : "";
+      cells[1].className = isWin ? "guess-cell win" : "guess-cell";
+      cells[2].className = isWin ? "win" : "";
+      const pill = cells[2].firstElementChild;
+      pill.textContent = item.result;
+      pill.className = isWin ? "result-pill win" : "result-pill";
+      if (watchHistoryPrimed && !lastWatchHistoryKeys.has(rowKey)) {
+        animateRowIn(row, 0);
+      }
     });
+    if (nextWatchNum > 0) {
+      lastWatchHistoryKeys = currentWatchKeys;
+      watchHistoryPrimed = true;
+    }
     panel.classList.toggle("picked", state.watch_number > 0);
-    panel.querySelector(".watch-hint").textContent =
-      state.watch_number ? t("watch_title", { number: state.watch_number }) : t("watch_hint");
+    const hintKey = state.watch_number ? "watch_title" : "watch_hint";
+    panel.querySelector(".watch-hint").textContent = t(hintKey, { number: state.watch_number });
   }
 
   function renderHistory() {
     const winResult = state.length + "A0B";
     const rows = syncChildren(document.getElementById("history"), state.history.length, () => {
       const row = element("tr", "");
-      row.append(element("td", ""), element("td", ""));
+      const resCell = element("td", "");
+      resCell.appendChild(element("span", "result-pill"));
+      row.append(element("td", "guess-cell"), resCell);
       return row;
     });
+    const currentKeys = new Set();
     state.history.forEach((item, index) => {
-      [item.guess, item.result].forEach((value, column) => {
-        const cell = rows[index].children[column];
-        cell.textContent = value;
-        cell.className = item.result === winResult ? "win" : "";
-      });
+      const rowKey = item.n + ":" + item.guess + ":" + item.result;
+      currentKeys.add(rowKey);
+      const row = rows[index];
+      const cells = row.children;
+      const isWin = item.result === winResult;
+      cells[0].textContent = item.guess;
+      cells[0].className = isWin ? "guess-cell win" : "guess-cell";
+      cells[1].className = isWin ? "win" : "";
+      const pill = cells[1].firstElementChild;
+      pill.textContent = item.result;
+      pill.className = isWin ? "result-pill win" : "result-pill";
+      if (historyPrimed && !lastHistoryKeys.has(rowKey)) {
+        animateRowIn(row, 0);
+      }
     });
+    lastHistoryKeys = currentKeys;
+    historyPrimed = true;
+  }
+
+  function renderNoticeKind() {
+    const notice = document.querySelector("#keypad-view .notice");
+    const text = notice.textContent.trim();
+    const winResult = state.length + "A0B";
+    if (!text) {
+      delete notice.dataset.kind;
+    } else if (text.includes(winResult)) {
+      notice.dataset.kind = "win";
+    } else if (text.includes("0A0B")) {
+      notice.dataset.kind = "zero";
+    } else if (/\d+A\d+B/.test(text)) {
+      notice.dataset.kind = "result";
+    } else {
+      notice.dataset.kind = "warn";
+    }
   }
 
   const LOBBY_GUARD_MS = __LOBBY_GUARD_MS__;
@@ -485,23 +2111,31 @@ __SHARED__
     const button = document.getElementById("lobby-btn");
     const waiting = !state.on && state.entered;
     button.dataset.cmd = waiting ? "s" : "j";
+    button.classList.toggle("join", Boolean(state.on));
     button.classList.toggle("ready", waiting && !state.ready);
     button.classList.toggle("done", waiting && state.ready);
-    document.getElementById("lobby-text").textContent =
-      t(state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter");
+    const labelKey = state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter";
+    document.getElementById("lobby-text").textContent = t(labelKey);
+    const btnState = state.on ? "join" : waiting && state.ready ? "done" : waiting ? "ready" : "enter";
+    if (lastLobbyBtnState && btnState !== lastLobbyBtnState) {
+      animatePop(button, 1.05);
+    }
+    lastLobbyBtnState = btnState;
   }
 
   // 大廳的累積排行 自己的名字會標出來
   function renderBoard() {
     const rows = state.leaderboard || [];
     const me = (state.name || "").toLowerCase();
-    document.getElementById("name-hint").style.visibility = state.name ? "hidden" : "visible";
+    document.getElementById("name-hint").style.display = state.name ? "none" : "block";
     document.getElementById("lobby-board").style.display = rows.length ? "block" : "none";
     document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
       const tr = document.createElement("tr");
       tr.classList.toggle("me", row.name.toLowerCase() === me);
-      const cells = [row.place + ".", row.name, t("board_solved", { count: row.solved }),
-                     row.solved ? t("board_average", { value: row.average }) : "", row.best ? t("board_best", { value: row.best }) : ""];
+      const solvedText = t("board_solved", { count: row.solved });
+      const avgText = row.solved ? t("board_average", { value: row.average }) : "";
+      const bestText = row.best ? t("board_best", { value: row.best }) : "";
+      const cells = [row.place + ".", row.name, solvedText, avgText, bestText];
       for (const value of cells) {
         const td = document.createElement("td");
         td.textContent = value;
@@ -511,33 +2145,244 @@ __SHARED__
     }));
   }
 
+  function renderSegmentControls() {
+    document.querySelectorAll(".seg-track").forEach((track) => {
+      track.dataset.active = view;
+      track.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.setAttribute("aria-pressed", btn.dataset.view === view ? "true" : "false");
+      });
+    });
+  }
+
   function render() {
     document.querySelectorAll("[data-label]").forEach((el) => (el.textContent = state.labels[el.dataset.label] || ""));
+    const lobbyCountEl = document.querySelector(".lobby-count");
+    if (lobbyCountEl) {
+      const nextCount = lobbyCountEl.textContent.trim();
+      if (lastLobbyCount && nextCount && nextCount !== lastLobbyCount) {
+        animateRoll(lobbyCountEl, -1);
+      }
+      lastLobbyCount = nextCount;
+    }
+    renderNoticeKind();
     document.querySelectorAll(".boxes").forEach(renderBoxes);
+    lastTypedSnapshot = typed.slice();
     renderMarks();
     renderHistory();
     renderStartButton();
     renderBoard();
-    renderConfirm();
+    renderSegmentControls();
     document.querySelectorAll(".watch").forEach(renderWatch);
-    document.getElementById("app").classList.toggle("watching", Boolean(state.watching));
-    document.getElementById("app").classList.toggle("picking", Boolean(state.watching) && state.watch_number > 0);
-    const current = !state.online ? "connect" : state.playing ? view : "lobby";
-    document.getElementById("app").classList.toggle("playing", state.playing);
-    document.getElementById("rules").classList.toggle("hidden", !rulesOpen);
-    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
-    for (const name of ["connect", "lobby", "note", "keypad"]) {
-      document.getElementById(name + "-view").classList.toggle("hidden", current !== name);
+    const appEl = document.getElementById("app");
+    const playingTrack = document.getElementById("playing-track");
+    const nowPlaying = Boolean(state.playing);
+    if (nowPlaying && !wasPlaying) {
+      view = "note";
+      if (playingTrack) {
+        playingTrack.classList.remove("is-dragging");
+        playingTrack.style.transform = "";
+      }
+      renderSegmentControls();
+    } else if (!nowPlaying && wasPlaying) {
+      if (playingTrack) {
+        playingTrack.classList.remove("is-dragging");
+        playingTrack.style.transform = "";
+      }
     }
+    wasPlaying = nowPlaying;
+    if (leaveMenuOpen && (!state.online || nowPlaying !== leaveMenuPlaying)) {
+      setLeaveMenu(false);
+    }
+    appEl.classList.toggle("watching", Boolean(state.watching));
+    appEl.classList.toggle("picking", Boolean(state.watching) && state.watch_number > 0);
+    const current = !state.online ? "connect" : nowPlaying ? view : "lobby";
+    appEl.classList.toggle("playing", nowPlaying);
+    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
+    document.getElementById("connect-view").classList.toggle("hidden", current !== "connect");
+    document.getElementById("lobby-view").classList.toggle("hidden", current !== "lobby");
+    const noteEl = document.getElementById("note-view");
+    const keypadEl = document.getElementById("keypad-view");
+    if (nowPlaying) {
+      noteEl.classList.remove("hidden");
+      keypadEl.classList.remove("hidden");
+      if (playingTrack && !drawerDrag.locked) {
+        playingTrack.dataset.view = view;
+      }
+    } else {
+      noteEl.classList.add("hidden");
+      keypadEl.classList.add("hidden");
+      noteEl.classList.remove("is-entering");
+      keypadEl.classList.remove("is-entering");
+      if (playingTrack) playingTrack.dataset.view = "note";
+    }
+    const wasInGame = lastView === "note" || lastView === "keypad";
+    const nowInGame = current === "note" || current === "keypad";
+    if (lastView && current !== lastView && !(wasInGame && nowInGame)) {
+      const entering = document.getElementById(current + "-view");
+      if (entering) {
+        entering.classList.remove("is-entering");
+        void entering.offsetWidth;
+        entering.classList.add("is-entering");
+      }
+    }
+    lastView = current;
+    if (!drawerDrag.locked && typeof window.__syncSegLens === "function") window.__syncSegLens(view);
   }
 
-  const SWIPE_PX = 50;
   const TAP_SLOP_PX = 10;
   const TAPPABLE = "button, .box";
   let press = null;
 
+  // Mobile horizontal swipe drawer state (1:1 finger tracking synced to WebGL2 GlassLens)
+  const drawerDrag = {
+    active: false,
+    locked: "",
+    startX: 0,
+    startY: 0,
+    lastX: 0,
+    lastT: 0,
+    vx: 0,
+    vw: 1
+  };
+
+  function rubberBand(value, min, max, coeff = 0.28) {
+    if (value < min) {
+      const over = min - value;
+      return min - (over * coeff) / (1 + over * 1.4);
+    }
+    if (value > max) {
+      const over = value - max;
+      return max + (over * coeff) / (1 + over * 1.4);
+    }
+    return value;
+  }
+
+  function resetDrawerDrag() {
+    const playingTrack = document.getElementById("playing-track");
+    if (playingTrack) {
+      playingTrack.classList.remove("is-dragging");
+      playingTrack.style.transform = "";
+      playingTrack.dataset.view = view;
+    }
+    drawerDrag.active = false;
+    drawerDrag.locked = "";
+    drawerDrag.vx = 0;
+  }
+
+  const playingViewport = document.getElementById("playing-viewport");
+  if (playingViewport) {
+    playingViewport.addEventListener("touchstart", (event) => {
+      if (!state.playing || window.innerWidth >= 900 || anyPopoverOpen()) return;
+      if (event.touches.length !== 1) return;
+      const tEl = event.target;
+      if (tEl && tEl.closest && (tEl.closest("#mobile-seg-track") || tEl.closest("#headerPopoverPortal"))) return;
+      const touch = event.touches[0];
+      drawerDrag.active = true;
+      drawerDrag.locked = "";
+      drawerDrag.startX = touch.clientX;
+      drawerDrag.startY = touch.clientY;
+      drawerDrag.lastX = touch.clientX;
+      drawerDrag.lastT = event.timeStamp || performance.now();
+      drawerDrag.vx = 0;
+      drawerDrag.vw = playingViewport.getBoundingClientRect().width || 1;
+    }, { passive: true });
+
+    playingViewport.addEventListener("touchmove", (event) => {
+      if (!drawerDrag.active || !state.playing || window.innerWidth >= 900 || anyPopoverOpen()) return;
+      const touch = event.touches[0];
+      if (!touch) return;
+      const dx = touch.clientX - drawerDrag.startX;
+      const dy = touch.clientY - drawerDrag.startY;
+      if (!drawerDrag.locked) {
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+        if (Math.abs(dx) > Math.abs(dy)) {
+          drawerDrag.locked = "x";
+          press = null;
+          const track = document.getElementById("playing-track");
+          if (track) track.classList.add("is-dragging");
+        } else {
+          drawerDrag.locked = "y";
+          return;
+        }
+      }
+      if (drawerDrag.locked !== "x") return;
+      if (event.cancelable) event.preventDefault();
+      const now = event.timeStamp || performance.now();
+      const dt = now - drawerDrag.lastT;
+      if (dt > 0) {
+        const instVx = (touch.clientX - drawerDrag.lastX) / dt;
+        drawerDrag.vx = drawerDrag.vx * 0.4 + instVx * 0.6;
+        drawerDrag.lastX = touch.clientX;
+        drawerDrag.lastT = now;
+      }
+      const baseP = view === "keypad" ? 1 : 0;
+      const rawP = baseP - dx / drawerDrag.vw;
+      const displayP = rubberBand(rawP, 0, 1);
+      const track = document.getElementById("playing-track");
+      if (track) {
+        track.style.transform = "translate3d(" + (-displayP * 50).toFixed(3) + "%, 0, 0)";
+      }
+      const clampedP = Math.max(0, Math.min(1, displayP));
+      if (typeof window.__segLensProgress === "function") {
+        window.__segLensProgress(clampedP, { active: true, pressed: true });
+      }
+    }, { passive: false });
+
+    const finishDrawerDrag = (event) => {
+      if (!drawerDrag.active) return;
+      const wasX = drawerDrag.locked === "x";
+      const lastTouch = (event.changedTouches && event.changedTouches[0]) || null;
+      const dx = lastTouch ? lastTouch.clientX - drawerDrag.startX : 0;
+      const vx = drawerDrag.vx;
+      const vw = drawerDrag.vw || 1;
+      drawerDrag.active = false;
+      drawerDrag.locked = "";
+      drawerDrag.vx = 0;
+      if (!wasX) return;
+      const track = document.getElementById("playing-track");
+      if (track) {
+        track.classList.remove("is-dragging");
+        track.style.transform = "";
+      }
+      let nextView = view;
+      if (event.type === "touchend") {
+        const ratio = dx / vw;
+        if (view === "note" && (vx < -0.35 || ratio < -0.26)) nextView = "keypad";
+        else if (view === "keypad" && (vx > 0.35 || ratio > 0.26)) nextView = "note";
+      }
+      const changed = nextView !== view;
+      view = nextView;
+      if (track) track.dataset.view = view;
+      const targetP = view === "keypad" ? 1 : 0;
+      if (typeof window.__segLensProgress === "function") {
+        window.__segLensProgress(targetP, { active: false, pressed: false });
+      }
+      if (changed) {
+        triggerHaptic("selection");
+        render();
+      } else if (typeof window.__syncSegLens === "function") {
+        window.__syncSegLens(view);
+      }
+    };
+
+    playingViewport.addEventListener("touchend", finishDrawerDrag, { passive: true });
+    playingViewport.addEventListener("touchcancel", finishDrawerDrag, { passive: true });
+  }
+
+  window.addEventListener("resize", () => {
+    if (anyPopoverOpen()) closeAllPopovers();
+    if (drawerDrag.active) {
+      resetDrawerDrag();
+      if (typeof window.__syncSegLens === "function") window.__syncSegLens(view);
+    }
+  });
+
   function startPress(x, y, element) {
-    press = { x, y, target: element.closest(TAPPABLE) };
+    if (element && element.closest && element.closest("#mobile-seg-track")) {
+      press = null;
+      return;
+    }
+    press = { x, y, target: element && element.closest ? element.closest(TAPPABLE) : null };
   }
 
   function endPress(x, y) {
@@ -546,10 +2391,6 @@ __SHARED__
     const dx = x - press.x;
     const dy = y - press.y;
     press = null;
-    if (state.playing && !rulesOpen && Math.abs(dx) >= SWIPE_PX && Math.abs(dx) > Math.abs(dy)) {
-      switchView(view === "note" ? "keypad" : "note");
-      return true;
-    }
     if (!target || Math.abs(dx) >= TAP_SLOP_PX || Math.abs(dy) >= TAP_SLOP_PX) return false;
     activate(target);
     return true;
@@ -576,12 +2417,18 @@ __SHARED__
   });
 
   document.addEventListener("click", (event) => {
+    const segBtn = event.target.closest && event.target.closest("#mobile-seg-track button");
+    if (segBtn) {
+      activate(segBtn);
+      return;
+    }
     if (event.detail !== 0) return;
     const target = event.target.closest(TAPPABLE);
     if (target) activate(target);
   });
 
   function stillThere(target) {
+    if (target.dataset && target.dataset.closePopovers) return target.classList.contains("is-open");
     if (target.isConnected) return target.offsetParent !== null;
     return Boolean(target.dataset.mark);
   }
@@ -589,20 +2436,29 @@ __SHARED__
   function activate(target) {
     if (target.disabled) return shake(target);
     if (!stillThere(target)) return;
-    if (target.dataset.rules) return setRules(target.dataset.rules === "open");
-    if (rulesOpen) return;
+    if (target.dataset.closePopovers) return closeAllPopovers();
+    if (target.dataset.leaveAction) return handleLeaveAction(target.dataset.leaveAction);
+    if (target.dataset.rules) return setRules(target.dataset.rules === "open", target);
+    if (target.classList.contains("quit")) return setLeaveMenu(true, target);
+    if (anyPopoverOpen()) return;
     if (target.dataset.slot !== undefined) return clearSlot(Number(target.dataset.slot));
     if (target.dataset.mark) return tapMark(...target.dataset.mark.split(":").map(Number));
     if (target.dataset.digit) return type(target.dataset.digit);
     if (target.dataset.view) return switchView(target.dataset.view);
     if (target.id === "lobby-btn") return lobbyTap(target.dataset.cmd);
-    if (target.classList.contains("quit")) return confirmTap(target.dataset.cmd, () => send(target.dataset.cmd));
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
     if (target.dataset.watch) {
       // 再點一次同一個編號就隱藏
       const number = Number(target.dataset.watch);
+      animatePop(target, 1.08);
+      triggerHaptic("selection");
       return send("w" + (number === state.watch_number ? 0 : number));
+    }
+    if ("themeToggle" in target.dataset) {
+      toggleTheme();
+      triggerHaptic("selection");
+      return;
     }
     if ("langToggle" in target.dataset) {
       toggleLang();
@@ -614,8 +2470,8 @@ __SHARED__
   }
 
   document.addEventListener("keydown", (event) => {
-    if (rulesOpen) {
-      if (event.key === "Escape" || event.key === "Enter") setRules(false);
+    if (anyPopoverOpen()) {
+      if (event.key === "Escape" || (rulesOpen && event.key === "Enter")) closeAllPopovers();
       return;
     }
     if (event.target.id === "target") {
@@ -653,6 +2509,9 @@ __SHARED__
     const input = document.getElementById("name");
     send(NAME_COMMAND + " " + input.value.trim());
     flashText(document.querySelector("[data-save-name]"), "saved");
+    const savedMsg = t("saved");
+    showIsland("success", savedMsg, { key: "saved" });
+    triggerHaptic("success");
     input.blur();
   }
   function syncName(data) {
@@ -676,7 +2535,15 @@ __SHARED__
     const left = (endsAt - performance.now()) / MS_PER_SECOND;
     const text = endsAt && state.on ? t("timer", { clock: clockText(left) }) : "";
     document.querySelectorAll("[data-timer]").forEach((el) => {
-      el.textContent = text;
+      if (!text) {
+        el.textContent = "";
+        delete el.dataset.rollInit;
+        delete el.dataset.rollPrev;
+      } else if (typeof window.renderRollingDigits === "function") {
+        window.renderRollingDigits(el, text);
+      } else {
+        el.textContent = text;
+      }
       el.classList.toggle("urgent", Boolean(text) && left <= WARNING_SECONDS);
     });
   }
@@ -686,12 +2553,16 @@ __SHARED__
     endsAt = data.state.remaining ? performance.now() + data.state.remaining * MS_PER_SECOND : 0;
     if (data.state.round !== state.round || data.state.length !== marks.length) {
       typed = newSlots(data.state.length);
+      lastTypedSnapshot = typed.slice();
       marks = newMarks(data.state.length);
+      lastHistoryKeys = new Set();
+      historyPrimed = false;
     }
     syncName(data);
     const targetInput = document.getElementById("target");
     if (!targetInput.value) targetInput.value = data.default_target;
     state = { ...data.state, labels: data.labels };
+    handleNoticeFeedback(state, data.labels);
   }
 
   let version = -1;
@@ -709,6 +2580,55 @@ __SHARED__
   }
   render();
   poll();
+</script>
+<script type="module">
+  import("/assets/js/glass-lens.js").then(({ attachGlassTabsLens }) => {
+    try {
+      const trackEl = document.getElementById("mobile-seg-track");
+      const thumbEl = document.getElementById("mobile-seg-thumb");
+      if (!trackEl || !thumbEl || typeof attachGlassTabsLens !== "function") return;
+      const segCtrl = attachGlassTabsLens(trackEl, thumbEl, { pill: true });
+      if (!segCtrl) return;
+      const syncSegLens = (activeView) => {
+        const btn = trackEl.querySelector('.seg-btn[data-view="' + activeView + '"]');
+        if (btn) segCtrl.syncToButton(btn);
+      };
+      window.__syncSegLens = syncSegLens;
+      window.__segLensProgress = (p, opts) => {
+        try { segCtrl.setExternalProgress(p, opts || { active: true, pressed: true }); } catch (_) {}
+      };
+      window.addEventListener("1a2b-theme-change", () => {
+        try { segCtrl.refreshTheme(); } catch (_) {}
+      });
+      const activeBtn = trackEl.querySelector('.seg-btn[aria-pressed="true"]');
+      if (activeBtn) segCtrl.syncToButton(activeBtn);
+    } catch (_) {}
+  }).catch(() => {});
+
+  import("/assets/js/glass-popup.js").then(({ openHeaderGlassPopup, closeHeaderGlassPopup }) => {
+    if (typeof openHeaderGlassPopup !== "function" || typeof closeHeaderGlassPopup !== "function") return;
+    window.__openGlassDropdown = (menuEl, originEl, items, onClosed) => {
+      try {
+        openHeaderGlassPopup(menuEl, {
+          originEl,
+          swayEl: originEl,
+          items: Array.isArray(items) ? items : [],
+          baseRadius: 22,
+          onClosed
+        });
+      } catch (_) {
+        if (menuEl) menuEl.dataset.lgSelectState = "open";
+      }
+    };
+    window.__closeGlassDropdown = (menuEl, onClosed) => {
+      try {
+        closeHeaderGlassPopup(menuEl, { onClosed });
+      } catch (_) {
+        if (menuEl) menuEl.dataset.lgSelectState = "closed";
+        if (typeof onClosed === "function") onClosed();
+      }
+    };
+  }).catch(() => {});
 </script>
 </body>
 </html>
