@@ -6,16 +6,16 @@
 
 import { attachGlassLayer } from './glass-layer.js';
 
-export const GLASS_CARD_TINT = 0.85;
+export const GLASS_CARD_TINT = 0.78;
 export const GLASS_CARD_BLUR = 3;
 export const GLASS_CARD_SHADOW =
   '0 16.5px 36px rgba(0, 0, 0, 0.08), 0 26.4px 55.9px rgba(0, 0, 0, 0.08)';
 
 export const GLASS_CARD_OPTICS = {
   bendMode: 'radial',
-  borderColor: '#000000',
-  borderAlpha: 0,
-  borderWidth: 0.95,
+  borderColor: '#ffffff',
+  borderAlpha: 0.52,
+  borderWidth: 1,
   outlineColor: '#000000',
   outlineAlpha: 0,
   outlineWidth: 0.1,
@@ -48,6 +48,9 @@ const cardInstances = new WeakMap();
 const NOOP_HANDLE = {
   destroy() {},
   refresh() {},
+  paintNow() {
+    return false;
+  },
 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -98,6 +101,9 @@ export function attachGlassCard(host, options = {}) {
     swell: false,
     pull: false,
     optics: mergedOptics,
+    except: options.except,
+    backdrop: options.backdrop,
+    skipAround: options.skipAround ?? true,
   });
 
   const shadowEl = document.createElement('span');
@@ -140,6 +146,12 @@ export function attachGlassCard(host, options = {}) {
       if (destroyed) return;
       layer.refresh();
       ensureShadowAttached();
+    },
+    paintNow() {
+      if (destroyed) return false;
+      const ok = layer.paintNow ? layer.paintNow() : false;
+      ensureShadowAttached(true);
+      return ok;
     },
   };
 

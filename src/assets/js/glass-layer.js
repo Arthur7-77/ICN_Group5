@@ -99,8 +99,15 @@ const SKIP_SELECTOR = [
   '.mark',
   '.lg-dropdown-item',
   '.name-clear-btn',
+  '#enter-sweep-overlay',
+  '#enter-sweep-overlay *',
+  '#guess-slots',
+  '#guess-slots *',
+  '.box',
+  '#slot-glass-lens',
+  '#slot-glass-lens *',
 ].join(', ');
-const SKIP_ANCESTOR_SELECTOR = '[data-no-glass], [data-glass-skip], #mobile-seg-track, #mode-select-menu';
+const SKIP_ANCESTOR_SELECTOR = '[data-no-glass], [data-glass-skip], #mobile-seg-track, #mode-select-menu, #enter-sweep-overlay, #guess-slots, #slot-glass-lens';
 
 /** WeakMaps for idempotent attachment and lightGlass(). */
 const instances = new WeakMap();
@@ -220,6 +227,9 @@ const NOOP_HANDLE = {
   refresh() {},
   pulse() {},
   light() {},
+  paintNow() {
+    return false;
+  },
 };
 
 /**
@@ -395,6 +405,20 @@ export function attachGlassLayer(host, options = {}) {
   };
 
   const inPortal = Boolean(host.closest('#headerPopoverPortal'));
+  const skipAround =
+    options.skipAround !== undefined ? Boolean(options.skipAround) : host.matches('.key, .icon-btn, .lang-btn, .theme-btn');
+  const isExcluded = (el) => !!except && (el.matches?.(except) || Boolean(el.closest?.(except)));
+  let hostHidden = false;
+  const checkHidden = () => {
+    const hs = getComputedStyle(host);
+    const inActivePopover =
+      host.hasAttribute('data-glass-prepare') ||
+      Boolean(host.closest('[data-glass-prepare], [data-lg-select-state="open"]'));
+    hostHidden =
+      hs.visibility === 'hidden' ||
+      (!inActivePopover && parseFloat(hs.opacity) < 0.02) ||
+      Boolean(host.closest('[data-lg-select-state="closed"], [hidden], [inert]'));
+  };
 
   const view = {
     canvas,
@@ -402,6 +426,7 @@ export function attachGlassLayer(host, options = {}) {
     dirty: true,
     visible: false,
     button: swell && !inPortal,
+    cohere: Boolean(options.cohere),
     pull: pull && swell,
     grow: 1,
     step: (dt, still) => {
@@ -610,6 +635,7 @@ export function attachGlassLayer(host, options = {}) {
         const oc = (line?.outlineAlpha ?? 0) > 0 ? engine.resolveColor(line?.outlineColor || '#000000') : null;
         outline = oc ? { color: [oc[0], oc[1], oc[2]], alpha: clamp((line?.outlineAlpha ?? 0) * oc[3]) } : null;
         sampled = true;
+        checkHidden();
       }
 
       if (w < 2 || h < 2) return null;
@@ -617,14 +643,7 @@ export function attachGlassLayer(host, options = {}) {
       // Skip hosts hidden via visibility/opacity/closed-popover/hidden/inert so
       // IntersectionObserver-visible hidden buttons (e.g. `#rules .rules-close`)
       // never enter vendor-glass-engine `cohere()` and carve neighbors.
-      const hostStyle = getComputedStyle(host);
-      if (
-        hostStyle.visibility === 'hidden' ||
-        parseFloat(hostStyle.opacity) < 0.02 ||
-        host.closest('[data-lg-select-state="closed"], [hidden], [inert]')
-      ) {
-        return null;
-      }
+      if (hostHidden) return null;
 
       // The host itself is scaled; the glass inside the canvas is divided by that scale.
       const p = clamp(press.x, -0.12, 1.15);
@@ -784,7 +803,7 @@ export function attachGlassLayer(host, options = {}) {
         edgeClear: 0.2,
         cursorLight: o?.cursorLight ?? true,
         pointerLight: (o?.light ?? 1) > 0,
-        reflection: {
+        reflection: skipAround ? undefined : {
           height: sh,
           live,
           paint: (around, reach) => {
@@ -796,7 +815,7 @@ export function attachGlassLayer(host, options = {}) {
               height: h + padTop + padBottom,
             };
             drawAround(around, (backdrop ? host.closest(backdrop) : null) ?? document.body, box, reach, {
-              skip: (el) => el === host || el.hasAttribute('data-glass-skip') || (!!except && el.matches(except)),
+              skip: (el) => el === host || el.hasAttribute('data-glass-skip') || isExcluded(el),
               onStale: dirty,
             });
           },
@@ -851,7 +870,7 @@ export function attachGlassLayer(host, options = {}) {
               page.near = view.near;
               page.stale = true;
             }
-            const aged = now - page.at > (live ? 12 : 120);
+            const aged = now - page.at > (live ? 120 : 3000);
             const carried = rides && byScroll;
             const again = !!page.ctx && (page.stale || (holds ? recoloured : (moved && !rides) || (aged && !carried)));
             clearTimeout(page.timer);
@@ -890,7 +909,7 @@ export function attachGlassLayer(host, options = {}) {
                 origin: { left: lx, top: ly },
                 region: reach,
                 pinnedIn: region,
-                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || !!view.near?.includes(el) || (!!except && el.matches(except)),
+                skip: (el) => el === host || el.hasAttribute('data-glass-skip') || !!view.near?.includes(el) || isExcluded(el),
                 onStale: () => {
                   page.stale = true;
                   view.dirty = true;
@@ -969,6 +988,7 @@ export function attachGlassLayer(host, options = {}) {
   const forceRefresh = () => {
     if (destroyed) return;
     ensureCanvasAttached();
+    checkHidden();
     page.stale = true;
     view.dirty = true;
     view.repaint = true;
@@ -1023,6 +1043,7 @@ export function attachGlassLayer(host, options = {}) {
 
   const io = new IntersectionObserver(([entry]) => {
     view.visible = entry.isIntersecting;
+    checkHidden();
     dirty();
   });
   io.observe(host);
@@ -1034,6 +1055,7 @@ export function attachGlassLayer(host, options = {}) {
 
   const onMutate = (mutations) => {
     if (destroyed) return;
+    checkHidden();
     if (ensureCanvasAttached()) {
       engine.wake();
       return;
@@ -1113,10 +1135,23 @@ export function attachGlassLayer(host, options = {}) {
     refresh: forceRefresh,
     pulse: triggerPulse,
     light: triggerLight,
+    paintNow() {
+      if (destroyed) return false;
+      ensureCanvasAttached();
+      checkHidden();
+      page.stale = true;
+      engine.paintNow(view);
+      return ready;
+    },
   };
 
   instances.set(host, handle);
   return handle;
+}
+
+/** Synchronously paints an existing glass layer attached to `host`. */
+export function paintGlassNow(host) {
+  return instances.get(host)?.paintNow?.() ?? false;
 }
 
 /** Detaches and destroys any glass layer mounted on `host`. */

@@ -619,7 +619,7 @@ function createMorph(matchWidth = true) {
         }
       : undefined;
     const edge = { hostLeft: host.clientLeft, hostTop: host.clientTop, left: content?.clientLeft ?? 0, top: content?.clientTop ?? 0 };
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const snap = (v) => Math.round(v * dpr) / dpr;
     const seam = { left: snap(a.left), top: snap(a.top), right: snap(a.right), bottom: snap(a.bottom) };
     return { a, c, sc, stretch, seam, body, blob, t, card, out: outVal, sway, ride, lit, edge, parted: card > 0 && !joined };
@@ -708,7 +708,7 @@ function createMorph(matchWidth = true) {
           const aged = now - page.at > 120;
           const carried = rides && page.scrolled;
           page.scrolled = false;
-          const again = !!page.ctx && (page.stale || (key !== page.key && !rides) || (!moving && aged && !carried));
+          const again = !!page.ctx && (page.stale || (key !== page.key && !rides && !(moving && page.at > 0)) || (!moving && aged && !carried));
           clearTimeout(page.timer);
           page.timer = 0;
           if (carried && aged && !again && !moving) {

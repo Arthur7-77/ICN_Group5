@@ -2456,7 +2456,8 @@ function createEngine(linked = linkGlassProgram()) {
       st.width = `${m.width}px`
       st.height = `${m.height}px`
     }
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
+    v._bounds = { sx: m.screenX, sy: m.screenY, hx: m.hx, hy: m.hy, pointerLight: m.pointerLight !== false }
     const devW = Math.max(2, Math.round(m.width * dpr))
     const devH = Math.max(2, Math.round(m.height * dpr))
     if (v.canvas.width !== devW || v.canvas.height !== devH) {
@@ -2867,11 +2868,23 @@ function createEngine(linked = linkGlassProgram()) {
       const flashing = stepFlash(v, dt, still)
       const glowing = lit || flashing
       if (moving || glowing) running = busy = true
-      const melts = melting && v.button === true
+      const melts = melting && v.cohere === true
       if (melts && v.visible !== shownButtons.has(v)) regroup = true
       if (!v.visible) continue
       const again = v.repaint === true
-      if (moving || glowing || v.dirty || again || relight) {
+      let relightV = relight
+      if (relightV) {
+        const b = v._bounds
+        if (b && b.pointerLight === false) relightV = false
+        else if (b && pointer.mix === target) {
+          const l = lights.get(v)
+          relightV =
+            Math.abs(pointer.x - b.sx) <= b.hx + 240 && Math.abs(pointer.y - b.sy) <= b.hy + 240 ||
+            (l?.glow.x ?? 0) > 0.002 ||
+            !!l?.press
+        }
+      }
+      if (moving || glowing || v.dirty || again || relightV) {
         const refresh = v.dirty
         v.dirty = false
         v.repaint = false
@@ -2924,9 +2937,11 @@ function createEngine(linked = linkGlassProgram()) {
     wake()
   }
 
-  const hasWakeableView = (target) => {
+  const hasWakeableView = (target, px, py) => {
     for (const v of views) {
       if (!v.visible) continue
+      const b = v._bounds
+      if (px !== undefined && b && b.pointerLight !== false && Math.abs(px - b.sx) <= b.hx + 240 && Math.abs(py - b.sy) <= b.hy + 240) return true
       if (lights.get(v)?.press || (lights.get(v)?.glow.x ?? 0) > 0.002 || (flashes.get(v)?.glow.x ?? 0) > 0.002) return true
       const host = hostOf(v)
       if (host && target instanceof Node && host.contains(target)) return true
@@ -2943,7 +2958,7 @@ function createEngine(linked = linkGlassProgram()) {
       pointer.y = e.clientY
       pointer.active = true
       pointer.moved = true
-      if (pointer.mix > 0 || hasWakeableView(e.target)) wake()
+      if (pointer.mix > 0 || hasWakeableView(e.target, e.clientX, e.clientY)) wake()
     },
     { passive: true },
   )
@@ -3220,6 +3235,14 @@ function createEngine(linked = linkGlassProgram()) {
       gl.deleteTexture(p.front.tex)
     },
     wake,
+    paintNow: (v) => {
+      if (dead || !v || !views.has(v)) return false
+      v.visible = true
+      v.dirty = false
+      v.repaint = false
+      draw(v, true, true)
+      return true
+    },
     light: (v, how) => {
       // (Not asked whether it takes presses: a button that has just finished its action takes none, and is the one this is for.)
       if (v.button === true || how?.press) flash(v, undefined, undefined, undefined, how?.on, how?.press === true && v.button !== true, how?.brief)

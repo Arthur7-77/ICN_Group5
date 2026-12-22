@@ -486,6 +486,7 @@
     margin-top: 2px;
   }
   #lobby-btn {
+    position: relative;
     min-width: 210px;
     height: 54px;
     padding: 0 24px 0.04em;
@@ -494,6 +495,36 @@
   }
   #lobby-btn #lobby-text {
     display: inline-block;
+    transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+  }
+  #lobby-btn.is-loading #lobby-text {
+    opacity: 0;
+    transform: scale(0.88);
+  }
+  .lobby-spinner {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transform: scale(0.75);
+    pointer-events: none;
+    transition: opacity 180ms var(--ease-out), transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #lobby-btn.is-loading .lobby-spinner {
+    opacity: 1;
+    transform: scale(1);
+  }
+  @keyframes lobbySpinnerRotate {
+    to { transform: rotate(360deg); }
+  }
+  .lobby-spinner svg {
+    animation: lobbySpinnerRotate 1.05s linear infinite;
+  }
+  .lobby-spinner-arc {
+    stroke-dasharray: 69.115;
+    stroke-dashoffset: 56;
+    transform-origin: 50% 50%;
   }
   .start:disabled {
     background: var(--lg-trough-bg);
@@ -889,12 +920,66 @@
     border-radius: 999px;
   }
 
-  /* Liquid Pebble Digit Slots — True Cut-Glass */
+  /* Liquid Pebble Digit Slots — High-Opacity Ceramic Wells + Crystal Gliding Active Lens */
+  .boxes-stage {
+    position: relative;
+    width: 100%;
+  }
   .boxes {
+    position: relative;
+    z-index: 1;
     display: flex;
     justify-content: center;
     gap: clamp(4px, 2vw, 10px);
     container-type: inline-size;
+  }
+  #guess-slots {
+    position: relative;
+    z-index: 1;
+  }
+  .slot-glass-lens {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    overflow: visible;
+  }
+  .slot-glass-lens .slot-glass-cursor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 22px;
+    height: 3px;
+    border-radius: 999px;
+    background: var(--lg-tint-blue-ink, #0B2E52);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  [data-theme="warm"] .slot-glass-lens .slot-glass-cursor {
+    background: rgba(94, 70, 38, 0.86);
+  }
+  .slot-glass-lens .slot-glass-fallback {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    border-radius: 20px;
+    border: 1px solid rgba(44, 108, 178, 0.34);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(226, 240, 255, 0.24));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90), 0 0 0 2px rgba(44, 108, 178, 0.14);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, width, height, opacity;
+  }
+  [data-theme="warm"] .slot-glass-lens .slot-glass-fallback {
+    border-color: rgba(118, 92, 54, 0.34);
+    background: linear-gradient(180deg, rgba(255, 252, 246, 0.44), rgba(244, 232, 214, 0.24));
+    box-shadow: inset 0 1px 0 rgba(255, 254, 250, 0.90), 0 0 0 2px rgba(118, 92, 54, 0.14);
+  }
+  [data-lens-ready] .slot-glass-fallback {
+    display: none;
   }
   @keyframes boxes-win-pulse {
     0% { transform: scale(1); }
@@ -903,12 +988,6 @@
   }
   .boxes.is-win-pulse {
     animation: boxes-win-pulse 460ms var(--ease-spring-elastic);
-  }
-  .boxes.is-win-pulse .box {
-    border: 1px solid var(--lg-tint-green-border);
-    background: var(--lg-tint-green-bg);
-    color: var(--lg-tint-green-ink);
-    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
   }
   .box {
     appearance: none;
@@ -922,11 +1001,11 @@
     padding: 0;
     position: relative;
     border-radius: 20px;
-    border: 1px solid var(--lg-light-primary-border);
-    background: var(--lg-light-primary-bg);
+    border: 1px solid rgba(56, 68, 60, 0.14);
+    background: rgba(246, 248, 251, 0.92);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    box-shadow: var(--lg-light-primary-shadow);
+    box-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.055), inset 0 -1px 0 rgba(255, 255, 255, 0.95), 0 2px 6px -2px rgba(15, 23, 42, 0.06);
     color: #11161C;
     text-shadow: none;
     display: grid;
@@ -936,38 +1015,54 @@
     font-weight: 600;
     line-height: 1;
     font-variant-numeric: tabular-nums;
-    transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), color 120ms var(--ease-out), transform 120ms ease-out;
+    transition: background-color 180ms var(--ease-out), border-color 180ms var(--ease-out), box-shadow 180ms var(--ease-out), color 140ms var(--ease-out), transform 120ms ease-out;
+  }
+  [data-theme="warm"] .box {
+    background: rgba(248, 243, 234, 0.92);
+    border: 1px solid rgba(96, 68, 36, 0.15);
+    box-shadow: inset 0 1.5px 3px rgba(72, 48, 22, 0.065), inset 0 -1px 0 rgba(255, 252, 246, 0.90), 0 2px 6px -2px rgba(68, 48, 26, 0.06);
+  }
+  .box .box-digit {
+    position: relative;
+    z-index: 1;
+    display: inline-block;
+    line-height: 1;
+    pointer-events: none;
   }
   .box:active, .box[data-pressed="true"] {
     box-shadow: var(--lg-light-primary-shadow-active);
   }
   .box.active {
-    background: var(--lg-tint-blue-bg);
-    border: 1px solid var(--lg-tint-blue-border);
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(44, 108, 178, 0.16);
     color: var(--lg-tint-blue-ink);
-    box-shadow: var(--lg-tint-blue-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+    box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.04);
+  }
+  [data-theme="warm"] .box.active {
+    background: rgba(255, 251, 242, 0.14);
+    border-color: rgba(118, 92, 54, 0.18);
+    box-shadow: inset 0 1px 4px rgba(72, 48, 22, 0.04);
   }
   .box.active:active, .box.active[data-pressed="true"] {
-    box-shadow: var(--lg-tint-blue-shadow-active), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+    background: rgba(255, 255, 255, 0.22);
+    box-shadow: inset 0 1px 4px rgba(15, 23, 42, 0.06);
   }
-  .box.active::after {
-    content: "";
-    position: absolute;
-    bottom: 15%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: min(20px, 55%);
-    height: 3px;
-    border-radius: 999px;
-    background: var(--lg-tint-blue-ink);
-    opacity: 0.72;
-    animation: lgCursorPulse 1.4s ease-in-out infinite;
+  [data-theme="warm"] .box.active:active,
+  [data-theme="warm"] .box.active[data-pressed="true"] {
+    background: rgba(255, 251, 242, 0.22);
+    box-shadow: inset 0 1px 4px rgba(72, 48, 22, 0.06);
   }
   .box.filled {
-    background: var(--lg-light-primary-bg);
-    border: 1px solid var(--lg-light-primary-border);
-    box-shadow: var(--lg-light-primary-shadow);
+    background: rgba(255, 255, 255, 0.96);
+    border: 1px solid rgba(56, 68, 60, 0.17);
     color: #11161C;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 1), 0 4px 12px -4px rgba(15, 23, 42, 0.10);
+  }
+  [data-theme="warm"] .box.filled {
+    background: rgba(255, 252, 246, 0.96);
+    border: 1px solid rgba(96, 68, 36, 0.18);
+    color: #1D1712;
+    box-shadow: inset 0 1px 0 rgba(255, 254, 250, 1), 0 4px 12px -4px rgba(68, 48, 26, 0.10);
   }
   .box.filled:active, .box.filled[data-pressed="true"] {
     box-shadow: var(--lg-light-primary-shadow-active);
@@ -980,6 +1075,12 @@
   }
   .box.duplicate:active, .box.duplicate[data-pressed="true"] {
     box-shadow: var(--lg-tint-rose-shadow-active);
+  }
+  .boxes.is-win-pulse .box {
+    border: 1px solid var(--lg-tint-green-border);
+    background: var(--lg-tint-green-bg);
+    color: var(--lg-tint-green-ink);
+    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
   }
 
   /* 4x10 Deduction Matrix — Silky Pastel Frosted Card */
@@ -1395,24 +1496,26 @@
     margin-bottom: 16px;
     text-align: left;
     padding: 14px 16px;
-    background: rgba(255, 255, 255, 0.56);
+    background: rgba(255, 255, 255, 0.72);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid rgba(56, 68, 60, 0.09);
+    border: 1px solid rgba(56, 68, 60, 0.12);
     box-shadow:
       inset 0 1.5px 3px rgba(48, 58, 52, 0.06),
       inset 0 -0.5px 0 rgba(255, 255, 255, 0.90);
     border-radius: 18px;
   }
   [data-theme="warm"] .rules-body {
-    background: rgba(255, 252, 246, 0.58);
-    border-color: rgba(96, 62, 24, 0.09);
+    background: rgba(255, 252, 246, 0.74);
+    border-color: rgba(96, 62, 24, 0.12);
     box-shadow:
       inset 0 1.5px 3px rgba(72, 46, 20, 0.065),
       inset 0 -0.5px 0 rgba(255, 252, 246, 0.90);
   }
-  .rules-close {
+  .rules-close,
+  #rules .rules-close {
     --action-height: 44px;
+    --glass-tint-alpha: 0.90;
     min-width: 148px;
     border-radius: 999px;
   }
@@ -1427,25 +1530,21 @@
     -webkit-backdrop-filter: var(--lg-plane-blur, blur(22px) saturate(1.5));
     backdrop-filter: var(--lg-plane-blur, blur(22px) saturate(1.5));
   }
+  .action-card, .lobby-board, .watch, .marks, .history {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
   .app { border-radius: 32px; }
   .action-card, .lobby-board, .watch { border-radius: 26px; }
   .marks, .history { border-radius: 24px; }
 
-  .header .row, .name-row, .target-input, .box, .mark, #mobile-seg-track, .watch-scroll, .rules-body {
+  .header .row, .name-row, .target-input, .mark, #mobile-seg-track, .watch-scroll {
     background: var(--lg-trough-bg, color-mix(in srgb, var(--surface, #fff) 55%, rgba(0, 0, 0, 0.05)));
     border: 1px solid var(--lg-trough-border, var(--border, rgba(0, 0, 0, 0.08)));
     box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255, 255, 255, 0.7));
   }
   .name-row:focus-within, .target-input:focus, .target-input:focus-visible {
     box-shadow: var(--lg-trough-focus, inset 0 2px 5px rgba(0, 0, 0, 0.10), 0 0 0 3px rgba(0, 113, 227, 0.28));
-  }
-  .box.filled {
-    background: var(--lg-plane-bg, color-mix(in srgb, var(--surface-elevated, #fff) 82%, transparent));
-    box-shadow: var(--lg-plane-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0, 0, 0, 0.12));
-  }
-  .box.active {
-    border-color: var(--lg-tint-blue-ink, #0a63d6);
-    box-shadow: var(--lg-trough-focus, inset 0 2px 5px rgba(0, 0, 0, 0.08), 0 0 0 2px var(--lg-tint-blue-ink, #0a63d6));
   }
   .lobby-count, .result-pill, .lobby-board .rank-pill {
     background: var(--lg-quiet-bg, color-mix(in srgb, var(--surface, #fff) 60%, transparent));
@@ -1491,9 +1590,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .boxes.is-win-pulse, .box.active::after, .mark.maybe::after, .mark.not, .view.is-entering, #lobby-view .watch.picked .watch-scroll,
-    .guess-result-item.is-entering, .guess-result-item.is-entering-delayed, .guess-result-item.is-exiting { animation: none; filter: none; transform: none; }
-    .playing-track, .lang-btn, .theme-btn, .icon-btn, .target-input, .name-row, .name-badge-icon, .name-input, .name-clear-btn, .name-hint, .start, .watch-player, .box, .mark, .key, .rules-close, .seg-thumb, .seg-btn, tbody tr { transition: none; }
+    .boxes.is-win-pulse, .mark.maybe::after, .mark.not, .view.is-entering, #lobby-view .watch.picked .watch-scroll,
+    .guess-result-item.is-entering, .guess-result-item.is-entering-delayed, .guess-result-item.is-exiting, .lobby-spinner svg { animation: none; filter: none; transform: none; }
+    .playing-track, .lang-btn, .theme-btn, .icon-btn, .target-input, .name-row, .name-badge-icon, .name-input, .name-clear-btn, .name-hint, .start, #lobby-btn #lobby-text, .lobby-spinner, .watch-player, .box, .mark, .key, .rules-close, .seg-thumb, .seg-btn, tbody tr { transition: none; }
   }
   @media (max-width: 480px) {
     .app {
@@ -1518,199 +1617,6 @@
       width: 520px;
       padding: 24px 28px;
     }
-  }
-  .enter-loader {
-    position: fixed;
-    inset: 0;
-    z-index: 1050;
-    display: grid;
-    place-items: center;
-    padding: 24px;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 260ms var(--ease-out, ease-out);
-  }
-  .enter-loader[hidden] { display: none; }
-  .enter-loader.is-open {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .enter-loader.is-closing {
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .enter-loader-backdrop {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    background: var(--lg-canvas-bg, #F2F4F2);
-    backdrop-filter: blur(22px) saturate(165%);
-    -webkit-backdrop-filter: blur(22px) saturate(165%);
-  }
-  .enter-loader-orb {
-    position: absolute;
-    border-radius: 50%;
-    filter: blur(64px);
-    opacity: 0.78;
-    will-change: transform;
-    pointer-events: none;
-  }
-  .enter-loader-orb.orb-a {
-    width: 340px;
-    height: 340px;
-    top: calc(50% - 210px);
-    left: calc(50% - 230px);
-    background: radial-gradient(circle, rgba(214, 198, 244, 0.92) 0%, rgba(214, 198, 244, 0) 72%);
-    animation: enterOrbDriftA 6.4s ease-in-out infinite alternate;
-  }
-  .enter-loader-orb.orb-b {
-    width: 360px;
-    height: 360px;
-    top: calc(50% - 110px);
-    left: calc(50% - 60px);
-    background: radial-gradient(circle, rgba(176, 224, 186, 0.88) 0%, rgba(176, 224, 186, 0) 72%);
-    animation: enterOrbDriftB 7.2s ease-in-out infinite alternate;
-  }
-  .enter-loader-orb.orb-c {
-    width: 300px;
-    height: 300px;
-    top: calc(50% - 40px);
-    left: calc(50% - 210px);
-    background: radial-gradient(circle, rgba(182, 214, 246, 0.82) 0%, rgba(182, 214, 246, 0) 72%);
-    animation: enterOrbDriftC 8s ease-in-out infinite alternate;
-  }
-  [data-theme="warm"] .enter-loader-orb.orb-a {
-    background: radial-gradient(circle, rgba(238, 206, 152, 0.88) 0%, rgba(238, 206, 152, 0) 72%);
-  }
-  [data-theme="warm"] .enter-loader-orb.orb-b {
-    background: radial-gradient(circle, rgba(240, 194, 162, 0.80) 0%, rgba(240, 194, 162, 0) 72%);
-  }
-  [data-theme="warm"] .enter-loader-orb.orb-c {
-    background: radial-gradient(circle, rgba(252, 240, 214, 0.90) 0%, rgba(252, 240, 214, 0) 72%);
-  }
-  @keyframes enterOrbDriftA {
-    0% { transform: translate3d(-18px, -12px, 0) scale(1); }
-    100% { transform: translate3d(52px, 34px, 0) scale(1.12); }
-  }
-  @keyframes enterOrbDriftB {
-    0% { transform: translate3d(26px, 14px, 0) scale(1.06); }
-    100% { transform: translate3d(-54px, -28px, 0) scale(0.95); }
-  }
-  @keyframes enterOrbDriftC {
-    0% { transform: translate3d(-10px, 28px, 0) scale(0.96); }
-    100% { transform: translate3d(44px, -36px, 0) scale(1.08); }
-  }
-  .enter-loader-card {
-    position: relative;
-    z-index: 1;
-    width: min(86vw, 296px);
-    padding: 30px 28px 26px;
-    border-radius: 28px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    text-align: center;
-    background: var(--lg-plane-bg, rgba(255, 255, 255, 0.78));
-    border: 1px solid var(--lg-plane-border, rgba(255, 255, 255, 0.9));
-    box-shadow: var(--lg-plane-shadow, 0 16.5px 36px rgba(0, 0, 0, 0.08), 0 26.4px 55.9px rgba(0, 0, 0, 0.08));
-    transform: scale(0.94) translateY(8px);
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .enter-loader-card[data-glass-ready] {
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  .enter-loader.is-open .enter-loader-card {
-    transform: scale(1) translateY(0);
-    transition: transform 420ms var(--ease-lg-liquid-unfold, cubic-bezier(0.22, 1, 0.36, 1));
-  }
-  .enter-loader.is-closing .enter-loader-card {
-    transform: scale(1.03);
-    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  .enter-loader-card > :not(canvas):not([data-glass-card-shadow]) {
-    position: relative;
-    z-index: 1;
-  }
-  .enter-loader-visual {
-    position: relative;
-    width: 76px;
-    height: 76px;
-    display: grid;
-    place-items: center;
-  }
-  .enter-loader-ring {
-    position: absolute;
-    inset: 0;
-    border-radius: 50%;
-    border: 1.5px solid var(--lg-trough-border, rgba(56, 68, 60, 0.12));
-    background: var(--lg-quiet-bg, rgba(56, 68, 60, 0.04));
-    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(15, 23, 42, 0.075), inset 0 -1px 0 rgba(255, 255, 255, 0.88));
-    animation: enterLoaderOrbit 1.45s cubic-bezier(0.45, 0.12, 0.55, 0.88) infinite;
-  }
-  .enter-loader-droplet {
-    position: absolute;
-    top: -4px;
-    left: 50%;
-    width: 11px;
-    height: 11px;
-    border-radius: 50%;
-    transform: translateX(-50%);
-    background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #9FD9AA 42%, var(--lg-tint-green-ink, #0E351A) 100%);
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.86), 0 3px 10px rgba(46, 118, 66, 0.44);
-  }
-  @keyframes enterLoaderOrbit {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-  }
-  .enter-loader-mark {
-    display: block;
-    animation: enterLoaderBreathe 1.9s ease-in-out infinite;
-  }
-  @keyframes enterLoaderBreathe {
-    0%, 100% { transform: scale(1); opacity: 0.96; }
-    50% { transform: scale(1.06); opacity: 1; }
-  }
-  .enter-loader-title {
-    font: 700 16px/1.3 var(--font);
-    letter-spacing: 0.015em;
-    color: var(--text);
-  }
-  .enter-loader-track {
-    width: 100%;
-    height: 9px;
-    border-radius: 999px;
-    padding: 1.5px;
-    background: var(--lg-trough-bg, rgba(56, 68, 60, 0.07));
-    border: 1px solid var(--lg-trough-border, rgba(56, 68, 60, 0.1));
-    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(15, 23, 42, 0.075), inset 0 -1px 0 rgba(255, 255, 255, 0.88));
-    overflow: hidden;
-  }
-  .enter-loader-fill {
-    width: 100%;
-    height: 100%;
-    border-radius: 999px;
-    transform-origin: left center;
-    transform: scaleX(0);
-    background: linear-gradient(90deg, rgba(114, 168, 124, 0.72) 0%, rgba(72, 142, 92, 0.92) 60%, rgba(162, 214, 170, 0.96) 100%);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
-    will-change: transform;
-  }
-  [data-theme="warm"] .enter-loader-fill {
-    background: linear-gradient(90deg, rgba(168, 144, 96, 0.78) 0%, rgba(126, 152, 108, 0.90) 58%, rgba(196, 214, 168, 0.96) 100%);
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .enter-loader,
-    .enter-loader.is-closing,
-    .enter-loader-card,
-    .enter-loader.is-open .enter-loader-card,
-    .enter-loader.is-closing .enter-loader-card { transition: none; transform: none; }
-    .enter-loader-orb,
-    .enter-loader-ring,
-    .enter-loader-mark { animation: none; }
   }
 </style>
 __SHARED__
@@ -1793,6 +1699,12 @@ __SHARED__
       </div>
       <button type="button" class="start lobby-btn lg-glass-btn lg-tone-emerald" id="lobby-btn" data-cmd="j">
         <span id="lobby-text"></span>
+        <span class="lobby-spinner" id="lobby-spinner" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24">
+            <circle class="lobby-spinner-track" cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.22"/>
+            <circle class="lobby-spinner-arc" id="lobby-spinner-arc" cx="14" cy="14" r="11" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
       </button>
       <div class="notice" id="lobby-notice" role="status"></div>
     </div>
@@ -1863,7 +1775,10 @@ __SHARED__
         <div class="guess-result" id="guess-result" role="status" hidden></div>
         <div class="game-notice" id="game-notice" role="status"></div>
       </div>
-      <div class="boxes" id="guess-slots" role="group" data-i18n-title="col_guess"></div>
+      <div class="boxes-stage" id="guess-slots-stage">
+        <div class="boxes" id="guess-slots" role="group" data-no-glass data-i18n-title="col_guess"></div>
+        <div class="slot-glass-lens" id="slot-glass-lens" aria-hidden="true" data-no-glass data-glass-skip=""></div>
+      </div>
       <div class="switch-view">
         <div class="seg-track" id="mobile-seg-track" data-active="keypad" data-no-glass>
           <div class="seg-thumb" id="mobile-seg-thumb" aria-hidden="true"></div>
@@ -1875,7 +1790,7 @@ __SHARED__
   </div>
 </div>
 <div id="headerPopoverPortal">
-  <button type="button" class="lg-popover-backdrop" id="popover-backdrop" data-close-popovers="1" data-no-glass tabindex="-1" aria-hidden="true"></button>
+  <button type="button" class="lg-popover-backdrop" id="popover-backdrop" data-close-popovers="1" data-no-glass data-glass-skip tabindex="-1" aria-hidden="true"></button>
   <div id="rules" class="rb-header-popover rules-popover" data-glass-card="" data-lg-select-panel="1" data-lg-select-state="closed" role="dialog" aria-modal="true" aria-labelledby="rules-title">
     <div class="rules-header" style="--glass-i: 0">
       <span class="rules-header-icon" aria-hidden="true">__ICON_circle-help__</span>
@@ -1886,34 +1801,6 @@ __SHARED__
   </div>
   <div id="leave-menu" class="rb-header-popover leave-popover" data-glass-card="" data-lg-select-panel="1" data-lg-select-state="closed" role="menu">
     <div class="leave-menu-items" id="leave-menu-items"></div>
-  </div>
-</div>
-<div class="enter-loader" id="enter-loader" hidden aria-live="polite" aria-busy="true">
-  <div class="enter-loader-backdrop" aria-hidden="true">
-    <span class="enter-loader-orb orb-a"></span>
-    <span class="enter-loader-orb orb-b"></span>
-    <span class="enter-loader-orb orb-c"></span>
-  </div>
-  <div class="enter-loader-card" id="enter-loader-card" data-glass-card>
-    <div class="enter-loader-visual" aria-hidden="true">
-      <div class="enter-loader-ring">
-        <span class="enter-loader-droplet"></span>
-      </div>
-      <svg class="enter-loader-mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
-        <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
-        <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
-        <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
-        <circle cx="30.25" cy="9.75" r="2.75" fill="var(--surface)"/>
-        <rect x="1.5" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
-        <circle cx="9.75" cy="30.25" r="2.75" fill="var(--text)"/>
-        <rect x="22" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--text)"/>
-        <circle cx="30.25" cy="30.25" r="2.75" fill="var(--surface)"/>
-      </svg>
-    </div>
-    <div class="enter-loader-title" id="enter-loader-title" data-i18n="entering_room"></div>
-    <div class="enter-loader-track" aria-hidden="true">
-      <div class="enter-loader-fill" id="enter-loader-fill"></div>
-    </div>
   </div>
 </div>
 <script>
@@ -1935,6 +1822,9 @@ __SHARED__
   let lastLobbyBtnState = "";
   let lastLobbyCount = "";
   let lastHistoryKeys = new Set();
+  let lastMarksSig = "";
+  let lastHistorySig = "";
+  let lastBoardSig = "";
   let historyPrimed = false;
   let lastWatchNumber = 0;
   let lastWatchHistoryKeys = new Set();
@@ -1956,7 +1846,11 @@ __SHARED__
   let enteringGame = false;
   let sweepHoldingView = false;
   let enteringSafetyTimer = 0;
-  let lobbySweepWarmed = false;
+  let resultHoldingView = false;
+  let resultHoldTimer = 0;
+  let shownResultRound = 0;
+  let participatedRound = 0;
+  let returnedToLobbyRound = 0;
   let lastLobbyLabelKey = "";
   const playingViewport = document.getElementById("playing-viewport");
   const playingTrack = document.getElementById("playing-track");
@@ -2013,9 +1907,9 @@ __SHARED__
       return;
     }
     const tone = noticeTone();
-    if (tone) triggerHaptic(tone);
+    if (tone && !resultHoldingView) triggerHaptic(tone);
     if (kind === "win" || (kind === "result" && tone === "success")) {
-      triggerWinPulse();
+      if (!resultHoldingView) triggerWinPulse();
     } else if (kind === "result" && !guessResult.hidden) {
       if (tone === "warning") shake(guessResult);
     }
@@ -2029,9 +1923,10 @@ __SHARED__
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   }
 
-  // Default fallback dropdown bridge; enhanced by glass-card.js module when loaded.
-  window.__openGlassDropdown = (menuEl, _originEl, items, _onClosed) => {
+  // Default fallback dropdown bridge; enhanced by glass-popover.js module when loaded.
+  window.__openGlassDropdown = (menuEl, _originEl, items, positionFn) => {
     if (!menuEl) return;
+    if (typeof positionFn === "function") positionFn();
     if (Array.isArray(items)) {
       items.forEach((el, idx) => {
         if (el && el.style) el.style.setProperty("--glass-i", String(idx));
@@ -2057,18 +1952,27 @@ __SHARED__
     if (backdrop) backdrop.classList.toggle("is-open", anyPopoverOpen());
   }
 
-  function positionHeaderPopover(menuEl, originEl, preferredWidth) {
+  function positionHeaderPopover(menuEl, originEl, preferredWidth, centered = false) {
     if (!menuEl || !originEl) return;
     const margin = 12;
     const rect = originEl.getBoundingClientRect();
     const width = menuEl.offsetWidth || preferredWidth;
     const height = menuEl.offsetHeight || 120;
-    const left = Math.max(margin, Math.min(window.innerWidth - width - margin, rect.right - width));
-    let top = rect.bottom + 8;
-    if (top + height > window.innerHeight - margin) {
-      top = Math.max(margin, rect.top - height - 8);
+    let left;
+    let top;
+    if (centered) {
+      const appRect = document.getElementById("app")?.getBoundingClientRect();
+      const centerX = appRect ? appRect.left + appRect.width / 2 : window.innerWidth / 2;
+      left = Math.max(margin, Math.min(window.innerWidth - width - margin, centerX - width / 2));
+      top = rect.bottom + 10;
+    } else {
+      left = Math.max(margin, Math.min(window.innerWidth - width - margin, rect.right - width));
+      top = rect.bottom + 8;
     }
-    menuEl.style.left = Math.round(left + width / 2) + "px";
+    if (top + height > window.innerHeight - margin) {
+      top = Math.max(margin, rect.top - height - (centered ? 10 : 8));
+    }
+    menuEl.style.left = Math.round(left) + "px";
     menuEl.style.top = Math.round(top) + "px";
     menuEl.style.transformOrigin = Math.round(rect.left + rect.width / 2 - left) + "px top";
   }
@@ -2128,16 +2032,17 @@ __SHARED__
       const anchor = originEl || lastRulesOrigin || document.querySelector(".icon-btn.help");
       lastRulesOrigin = anchor;
       rulesOpen = true;
-      document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
+      const rulesBodyEl = document.getElementById("rules-body");
+      const nextRules = t("rules_body", { length: state.length });
+      if (rulesBodyEl.textContent !== nextRules) rulesBodyEl.textContent = nextRules;
       syncPopoverBackdrop();
-      positionHeaderPopover(dialog, anchor, Math.min(316, window.innerWidth - 24));
       const items = [
         dialog.querySelector(".rules-header"),
         document.getElementById("rules-body"),
         dialog.querySelector(".rules-close")
       ].filter(Boolean);
       triggerHaptic("tap");
-      window.__openGlassDropdown(dialog, anchor, items);
+      window.__openGlassDropdown(dialog, anchor, items, () => positionHeaderPopover(dialog, anchor, Math.min(316, window.innerWidth - 24), true));
       return;
     }
     if (!rulesOpen) return;
@@ -2174,9 +2079,8 @@ __SHARED__
       const itemsWrap = document.getElementById("leave-menu-items");
       if (itemsWrap) itemsWrap.replaceChildren(neutralItem, divider, dangerItem);
       syncPopoverBackdrop();
-      positionHeaderPopover(menu, anchor, Math.min(216, window.innerWidth - 24));
       triggerHaptic("warning");
-      window.__openGlassDropdown(menu, anchor, items);
+      window.__openGlassDropdown(menu, anchor, items, () => positionHeaderPopover(menu, anchor, Math.min(216, window.innerWidth - 24), false));
       return;
     }
     if (!leaveMenuOpen) return;
@@ -2240,7 +2144,8 @@ __SHARED__
     if (isFull() || duplicatePositions(typed).size) typed = newSlots(state.length);
     const slotIndex = typed.indexOf("");
     typed[slotIndex] = digit;
-    render();
+    renderBoxes();
+    renderGameFeedback();
     const dups = duplicatePositions(typed);
     if (dups.size) {
       shakeDuplicateBoxes();
@@ -2255,7 +2160,8 @@ __SHARED__
   function clearSlot(index) {
     const hadDigit = Boolean(typed[index]);
     typed[index] = "";
-    render();
+    renderBoxes();
+    renderGameFeedback();
     if (hadDigit) triggerHaptic("tap");
   }
 
@@ -2328,16 +2234,26 @@ __SHARED__
     syncChildren(guessSlots, state.length, () => {
       const btn = element("button", "box");
       btn.type = "button";
+      btn.dataset.noGlass = "";
+      const digit = element("span", "box-digit");
+      btn.appendChild(digit);
       return btn;
     }).forEach((box, i) => {
       const filled = Boolean(typed[i]);
       const isDup = duplicates.has(i);
-      const isActive = state.playing && !duplicates.size && i === nextEmpty;
-      box.className = "box" + (isDup ? " duplicate" : filled ? " filled lg-tactile" : isActive ? " active" : "");
+      const isActive = state.playing && !duplicates.size && !resultHoldingView && i === nextEmpty;
+      const nextClass = "box" + (isDup ? " duplicate" : filled ? " filled lg-tactile" : isActive ? " active" : "");
+      if (box.className !== nextClass) box.className = nextClass;
       box.dataset.slot = i;
-      box.textContent = typed[i] || "";
-      box.setAttribute("aria-label", t("guess_slot", { position: i + 1, digit: typed[i] || t("guess_empty") }));
+      const digitEl = box.querySelector(".box-digit");
+      const nextVal = typed[i] || "";
+      if (digitEl && digitEl.textContent !== nextVal) digitEl.textContent = nextVal;
+      const nextLabel = t("guess_slot", { position: i + 1, digit: typed[i] || t("guess_empty") });
+      if (box.getAttribute("aria-label") !== nextLabel) box.setAttribute("aria-label", nextLabel);
     });
+    const activeIndex = state.playing && !duplicates.size && !resultHoldingView ? nextEmpty : -1;
+    window.__slotLens?.refreshContent?.();
+    window.__slotLens?.moveTo?.(activeIndex);
   }
 
   function makeMarkRow(position) {
@@ -2358,6 +2274,9 @@ __SHARED__
   }
 
   function renderMarks() {
+    const marksSig = marks.map((r) => r.join("")).join("|") + "|" + lang;
+    if (marksSig === lastMarksSig) return;
+    lastMarksSig = marksSig;
     const rows = syncChildren(document.getElementById("marks"), marks.length, makeMarkRow);
     marks.forEach((row, position) => {
       row.forEach((mark, digit) => {
@@ -2443,6 +2362,9 @@ __SHARED__
   }
 
   function renderHistory() {
+    const historySig = JSON.stringify(state.history || []) + "|" + lang + "|" + state.round;
+    if (historySig === lastHistorySig) return;
+    lastHistorySig = historySig;
     const winResult = state.length + "A0B";
     const rows = syncChildren(document.getElementById("history"), state.history.length, () => {
       const row = element("tr", "");
@@ -2593,84 +2515,49 @@ __SHARED__
     return data;
   }
 
-  const ENTER_LOADER_MIN_MS = 3000;
-  const ENTER_LOADER_MAX_MS = 5500;
-  const enterLoaderEl = document.getElementById("enter-loader");
-  const enterLoaderCard = document.getElementById("enter-loader-card");
-  const enterLoaderFill = document.getElementById("enter-loader-fill");
-  let enterLoaderRaf = 0;
-  let enterLoaderHideTimer = 0;
+  const ENTER_LOADER_MIN_MS = 2000;
+  const ENTER_LOADER_MAX_MS = 4500;
+  let lobbySpinnerRaf = 0;
 
-  function openEnterLoader() {
-    if (!enterLoaderEl) return;
-    clearTimeout(enterLoaderHideTimer);
-    enterLoaderHideTimer = 0;
-    cancelAnimationFrame(enterLoaderRaf);
-    enterLoaderRaf = 0;
-    if (enterLoaderFill) {
-      enterLoaderFill.style.transition = "none";
-      enterLoaderFill.style.transform = "scaleX(0)";
+  function setLobbyBtnLoading(loading) {
+    const btn = document.getElementById("lobby-btn");
+    const arc = document.getElementById("lobby-spinner-arc");
+    if (lobbySpinnerRaf) {
+      cancelAnimationFrame(lobbySpinnerRaf);
+      lobbySpinnerRaf = 0;
     }
-    enterLoaderEl.hidden = false;
-    enterLoaderEl.classList.remove("is-closing");
-    void enterLoaderEl.offsetWidth;
-    enterLoaderEl.classList.add("is-open");
-    if (enterLoaderCard) {
-      enterLoaderCard.dataset.lgSelectState = "open";
-      try { window.__mountEnterLoaderCard?.(); } catch (_) {}
-    }
-    const start = performance.now();
-    const tick = (now) => {
-      if (!enterLoaderEl || enterLoaderEl.hidden || !enterLoaderEl.classList.contains("is-open")) return;
-      const p = Math.min(1, (now - start) / ENTER_LOADER_MIN_MS);
-      const eased = 1 - Math.pow(1 - p, 2.15);
-      if (enterLoaderFill) enterLoaderFill.style.transform = "scaleX(" + (eased * 0.94).toFixed(4) + ")";
-      if (p < 1) {
-        enterLoaderRaf = requestAnimationFrame(tick);
-      } else {
-        enterLoaderRaf = 0;
-      }
-    };
-    if (prefersReducedMotion()) {
-      if (enterLoaderFill) enterLoaderFill.style.transform = "scaleX(0.94)";
-    } else {
-      enterLoaderRaf = requestAnimationFrame(tick);
-    }
-  }
-
-  function finishEnterLoaderProgress() {
-    cancelAnimationFrame(enterLoaderRaf);
-    enterLoaderRaf = 0;
-    if (!enterLoaderFill) return;
-    enterLoaderFill.style.transition = prefersReducedMotion() ? "none" : "transform 140ms ease-out";
-    enterLoaderFill.style.transform = "scaleX(1)";
-  }
-
-  function closeEnterLoader(immediate = false) {
-    cancelAnimationFrame(enterLoaderRaf);
-    enterLoaderRaf = 0;
-    clearTimeout(enterLoaderHideTimer);
-    enterLoaderHideTimer = 0;
-    if (!enterLoaderEl) return;
-    if (enterLoaderCard) enterLoaderCard.dataset.lgSelectState = "closed";
-    if (immediate || prefersReducedMotion()) {
-      enterLoaderEl.classList.remove("is-open", "is-closing");
-      enterLoaderEl.hidden = true;
+    if (!btn) return;
+    if (!loading) {
+      btn.classList.remove("is-loading");
+      btn.removeAttribute("aria-busy");
       return;
     }
-    enterLoaderEl.classList.remove("is-open");
-    enterLoaderEl.classList.add("is-closing");
-    enterLoaderHideTimer = setTimeout(() => {
-      enterLoaderEl.classList.remove("is-closing");
-      enterLoaderEl.hidden = true;
-      enterLoaderHideTimer = 0;
-    }, 350);
+    btn.classList.add("is-loading");
+    btn.setAttribute("aria-busy", "true");
+    if (!arc) return;
+    if (prefersReducedMotion()) {
+      arc.style.strokeDashoffset = "26";
+      return;
+    }
+    const start = performance.now();
+    arc.style.strokeDashoffset = "58";
+    const tick = () => {
+      if (!btn.classList.contains("is-loading")) {
+        lobbySpinnerRaf = 0;
+        return;
+      }
+      const progress = Math.min(1, (performance.now() - start) / ENTER_LOADER_MIN_MS);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      arc.style.strokeDashoffset = (58 - (58 - 12) * eased).toFixed(2);
+      lobbySpinnerRaf = progress < 1 ? requestAnimationFrame(tick) : 0;
+    };
+    lobbySpinnerRaf = requestAnimationFrame(tick);
   }
 
-  async function enterGameWithSweep(triggerEl) {
+  async function enterGameWithSweep(triggerEl, opts = {}) {
     if (enteringGame) return;
     const now = performance.now();
-    if (now - lastLobbyTap < LOBBY_GUARD_MS) return;
+    if (!opts.bypassGuard && now - lastLobbyTap < LOBBY_GUARD_MS) return;
     lastLobbyTap = now;
     if (!state.online) return;
 
@@ -2686,20 +2573,20 @@ __SHARED__
       try { document.activeElement.blur(); } catch (_) {}
     }
 
+    const lobbyBtn = triggerEl || document.getElementById("lobby-btn");
     enteringGame = true;
     sweepHoldingView = true;
     clearTimeout(enteringSafetyTimer);
     const loaderStartedAt = performance.now();
-    openEnterLoader();
+    setLobbyBtnLoading(true);
 
-    // Safety cap so a dead network never traps the player behind the overlay.
+    // Safety cap so a dead network never traps the player behind the loader.
     enteringSafetyTimer = setTimeout(() => {
       if (enteringGame || sweepHoldingView) {
-        finishEnterLoaderProgress();
+        setLobbyBtnLoading(false);
         releaseEnterGameFlags();
         render();
         handleNoticeFeedback();
-        closeEnterLoader();
       }
     }, ENTER_LOADER_MAX_MS + 400);
 
@@ -2729,7 +2616,7 @@ __SHARED__
         }
         if (nameRejected) {
           nameError = true;
-          closeEnterLoader(true);
+          setLobbyBtnLoading(false);
           releaseEnterGameFlags();
           render();
           handleNoticeFeedback();
@@ -2766,7 +2653,7 @@ __SHARED__
         const elapsed = performance.now() - loaderStartedAt;
         if (state.playing && elapsed >= ENTER_LOADER_MIN_MS) break;
         if (elapsed >= ENTER_LOADER_MIN_MS && (state.entered || state.ready)) break;
-        if (!retried && elapsed >= 1100 && !state.playing && !state.entered && !state.on) {
+        if (!retried && elapsed >= 900 && !state.playing && !state.entered && !state.on) {
           retried = true;
           try { await sendJoinAndReady(); } catch (_) {}
         }
@@ -2779,23 +2666,33 @@ __SHARED__
       const waitLeft = ENTER_LOADER_MIN_MS - (performance.now() - loaderStartedAt);
       if (waitLeft > 0) await sleep(waitLeft);
 
-      finishEnterLoaderProgress();
-      if (!prefersReducedMotion()) await sleep(110);
-
-      releaseEnterGameFlags();
-      render();
-      handleNoticeFeedback();
-      closeEnterLoader();
+      if (typeof window.__playCurtainFreeSweep === "function" && state.playing) {
+        await window.__playCurtainFreeSweep({
+          originEl: lobbyBtn,
+          isWarm: document.documentElement.getAttribute("data-theme") === "warm",
+          onSwap: () => {
+            setLobbyBtnLoading(false);
+            releaseEnterGameFlags();
+            render();
+            handleNoticeFeedback();
+          },
+        });
+      } else {
+        setLobbyBtnLoading(false);
+        releaseEnterGameFlags();
+        render();
+        handleNoticeFeedback();
+      }
     } catch (_) {
-      finishEnterLoaderProgress();
+      setLobbyBtnLoading(false);
       releaseEnterGameFlags();
       render();
       handleNoticeFeedback();
-      closeEnterLoader();
     }
   }
 
   function renderStartButton() {
+    if (enteringGame) return;
     const button = document.getElementById("lobby-btn");
     const waiting = !state.on && state.entered;
     button.dataset.cmd = waiting ? "s" : "j";
@@ -2827,6 +2724,9 @@ __SHARED__
     const rows = state.leaderboard || [];
     const me = (state.name || "").toLowerCase();
     updateNameRowUI();
+    const sig = JSON.stringify(rows) + "|" + me + "|" + lang;
+    if (sig === lastBoardSig) return;
+    lastBoardSig = sig;
     document.getElementById("lobby-board").style.display = rows.length ? "block" : "none";
     document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
       const tr = document.createElement("tr");
@@ -2886,7 +2786,8 @@ __SHARED__
     renderBoard();
     document.querySelectorAll(".watch").forEach(renderWatch);
     const appEl = document.getElementById("app");
-    const nowPlaying = Boolean(state.playing);
+    const showGame = Boolean(state.playing) && !(state.won && returnedToLobbyRound === state.round);
+    const nowPlaying = showGame;
     const gameChanged = nowPlaying !== wasPlaying;
     if (gameChanged) {
       settleDrawer();
@@ -2900,14 +2801,20 @@ __SHARED__
     appEl.classList.toggle("picking", Boolean(state.watching) && state.watch_number > 0);
     const current = !state.online ? "connect" : nowPlaying ? "game" : "lobby";
     appEl.classList.toggle("playing", nowPlaying);
-    document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
+    const rulesBodyNode = document.getElementById("rules-body");
+    const nextRulesText = t("rules_body", { length: state.length });
+    if (rulesBodyNode.textContent !== nextRulesText) rulesBodyNode.textContent = nextRulesText;
     document.getElementById("connect-view").classList.toggle("hidden", current !== "connect");
     document.getElementById("lobby-view").classList.toggle("hidden", current !== "lobby");
-    if (current === "lobby" && !lobbySweepWarmed && typeof window.__warmLobbySweep === "function") {
-      lobbySweepWarmed = true;
-      window.__warmLobbySweep(document.getElementById("lobby-btn"));
+    if (nowPlaying) {
+      renderDrawer();
+      if (gameChanged) {
+        const dups = duplicatePositions(typed);
+        const activeIndex = dups.size || resultHoldingView ? -1 : typed.indexOf("");
+        window.__slotLens?.refreshContent?.();
+        window.__slotLens?.moveTo?.(activeIndex, true);
+      }
     }
-    if (nowPlaying) renderDrawer();
     if (lastView && current !== lastView && !nowPlaying) {
       const entering = document.getElementById(current + "-view");
       if (entering) {
@@ -3013,7 +2920,7 @@ __SHARED__
   });
 
   function startPress(x, y, element) {
-    if (element && element.closest && element.closest("#mobile-seg-track")) {
+    if (element && element.closest && element.closest("#mobile-seg-track, #result-modal-overlay")) {
       press = null;
       return;
     }
@@ -3056,6 +2963,7 @@ __SHARED__
   });
 
   document.addEventListener("click", (event) => {
+    if (event.target.closest && event.target.closest("#result-modal-overlay")) return;
     const segBtn = event.target.closest && event.target.closest("#mobile-seg-track button");
     if (segBtn) {
       activate(segBtn);
@@ -3109,6 +3017,7 @@ __SHARED__
   }
 
   document.addEventListener("keydown", (event) => {
+    if (window.__resultModal?.isOpen?.()) return;
     if (anyPopoverOpen()) {
       if (event.key === "Escape" || (rulesOpen && event.key === "Enter")) closeAllPopovers();
       return;
@@ -3289,11 +3198,14 @@ __SHARED__
       marks = newMarks(data.state.length);
       lastHistoryKeys = new Set();
       historyPrimed = false;
+      if (data.state.round !== state.round) returnedToLobbyRound = 0;
     }
     syncName(data);
     const targetInput = document.getElementById("target");
     if (!targetInput.value) targetInput.value = data.default_target;
     state = { ...data.state, labels: data.labels };
+    if (state.playing && state.round > 0) participatedRound = state.round;
+    if (!state.won && returnedToLobbyRound === state.round) returnedToLobbyRound = 0;
   }
 
   let version = -1;
@@ -3302,10 +3214,80 @@ __SHARED__
       const data = await (await fetch("/state?lang=" + lang)).json();
       if (data.version !== version) {
         version = data.version;
+        const prevWon = Boolean(state.won);
+        const prevOn = Boolean(state.on);
+        const prevPlaying = Boolean(state.playing);
         applyState(data);
-        if (!sweepHoldingView) {
+        if (state.playing && state.round > 0) participatedRound = state.round;
+        if (state.playing && !prevPlaying) {
+          if (resultHoldTimer) {
+            clearTimeout(resultHoldTimer);
+            resultHoldTimer = 0;
+            resultHoldingView = false;
+          }
+          window.__resultModal?.close?.(true);
+        }
+        let handledResultRender = false;
+        const canShowResult = state.round > 0 && shownResultRound !== state.round && (prevPlaying || participatedRound === state.round);
+        if (state.won && !prevWon && canShowResult) {
+          shownResultRound = state.round;
+          const winRow = (state.history || []).find((r) => r.result === state.length + "A0B") || state.history?.[0];
+          const winAnswer = String(winRow?.guess || state.notice_info?.ans || "");
+          const winGuesses = (state.history || []).length || 1;
+          const isMultiplayer = Number(state.total) > 1;
+          const isFirst = Boolean(state.first && state.number && state.first === state.number) || (Number(state.winners) === 1);
+          if (winAnswer.length === state.length) {
+            typed = winAnswer.split("").slice(0, state.length);
+          }
+          renderBoxes();
+          triggerWinPulse();
+          triggerHaptic("success");
+          resultHoldingView = true;
+          clearTimeout(resultHoldTimer);
+          resultHoldTimer = setTimeout(() => {
+            resultHoldingView = false;
+            resultHoldTimer = 0;
+            render();
+            window.__resultModal?.open?.({
+              variant: "win",
+              answer: winAnswer,
+              guesses: winGuesses,
+              length: state.length,
+              isMultiplayer,
+              isFirst,
+              roundOngoing: Boolean(state.on),
+            });
+          }, prefersReducedMotion() ? 0 : 400);
+        } else if (
+          !state.won &&
+          (state.notice_kind === "round_timeout" || state.notice_kind === "round_stopped" || state.notice_kind === "round_end") &&
+          canShowResult
+        ) {
+          shownResultRound = state.round;
+          const ans = String(state.notice_info?.ans || "");
+          const guesses = (state.history || []).length;
+          triggerHaptic("warning");
           render();
-          handleNoticeFeedback();
+          handledResultRender = true;
+          window.__resultModal?.open?.({
+            variant: state.notice_kind === "round_timeout" ? "timeout" : "ended",
+            answer: ans,
+            guesses,
+            length: state.length,
+            isMultiplayer: Number(state.total) > 1,
+            isFirst: false,
+            roundOngoing: false,
+          });
+        } else if (prevOn && !state.on && window.__resultModal?.isOpen?.()) {
+          window.__resultModal.setRoundOngoing(false);
+        }
+        if (!sweepHoldingView) {
+          if (!resultHoldingView && !handledResultRender) render();
+          if (handledResultRender) {
+            lastNoticeId = Number(state.notice_id) || 0;
+          } else {
+            handleNoticeFeedback();
+          }
         }
       }
     } finally {
@@ -3339,109 +3321,112 @@ __SHARED__
     } catch (_) {}
   }).catch(() => {});
 
-  import("/assets/js/glass-card.js").then(({ attachGlassCard }) => {
-    if (typeof attachGlassCard !== "function") return;
-    const cardControllers = new WeakMap();
-    const cardElements = [
-      document.getElementById("rules"),
-      document.getElementById("leave-menu")
-    ].filter(Boolean);
+  import("/assets/js/glass-sweep-loader.js").then(({ playCurtainFreeSweep }) => {
+    if (typeof playCurtainFreeSweep === "function") {
+      window.__playCurtainFreeSweep = playCurtainFreeSweep;
+    }
+  }).catch(() => {});
 
-    const ensureCard = (el) => {
-      if (!el) return null;
-      let ctrl = cardControllers.get(el);
-      if (!ctrl) {
-        try {
-          ctrl = attachGlassCard(el);
-          if (ctrl) cardControllers.set(el, ctrl);
-        } catch (_) {
-          return null;
-        }
-      }
-      return ctrl;
-    };
-
-    const refreshCard = (el) => {
-      if (!el) return;
-      const ctrl = ensureCard(el);
-      try { ctrl?.refresh?.(); } catch (_) {}
-    };
-
-    const wakeControls = (el) => {
-      if (!el) return;
-      try { window.__refreshGlassControls?.(); } catch (_) {}
-      el.querySelectorAll("[data-glass-host]").forEach((host) => {
-        if (host === el) return;
-        try { host.dispatchEvent(new Event("glass-measure")); } catch (_) {}
-      });
-      const rulesClose = el.querySelector(".rules-close");
-      if (rulesClose) {
-        try { rulesClose.dispatchEvent(new Event("glass-measure")); } catch (_) {}
-      }
-    };
-
-    const refreshOpenCards = () => {
-      cardElements.forEach((el) => {
-        if (el.dataset.lgSelectState === "open") {
-          refreshCard(el);
-          wakeControls(el);
-        }
-      });
-    };
-
-    cardElements.forEach((el) => {
-      ensureCard(el);
-      el.addEventListener("transitionend", (event) => {
-        if (event.target === el && event.propertyName === "transform" && el.dataset.lgSelectState === "open") {
-          refreshCard(el);
-          wakeControls(el);
-        }
-      });
+  import("/assets/js/glass-popover.js").then(({ createGlassCardPopover }) => {
+    if (typeof createGlassCardPopover !== "function") return;
+    const popovers = new Map();
+    [document.getElementById("rules"), document.getElementById("leave-menu")].filter(Boolean).forEach((el) => {
+      try { popovers.set(el, createGlassCardPopover(el)); } catch (_) {}
     });
 
-    window.__openGlassDropdown = (menuEl, _originEl, items, _onClosed) => {
-      if (!menuEl) return;
-      if (Array.isArray(items)) {
-        items.forEach((el, idx) => {
-          if (el && el.style) el.style.setProperty("--glass-i", String(idx));
-        });
-      }
-      ensureCard(menuEl);
-      menuEl.dataset.lgSelectState = "open";
-      requestAnimationFrame(() => {
-        if (menuEl.dataset.lgSelectState !== "open") return;
-        refreshCard(menuEl);
-        wakeControls(menuEl);
-      });
+    window.__openGlassDropdown = (menuEl, _originEl, items, positionFn) => {
+      const ctrl = popovers.get(menuEl);
+      if (ctrl) ctrl.open({ position: positionFn, items });
     };
-
     window.__closeGlassDropdown = (menuEl, onClosed) => {
-      if (!menuEl) return;
-      menuEl.dataset.lgSelectState = "closed";
-      if (typeof onClosed === "function") onClosed();
+      const ctrl = popovers.get(menuEl);
+      if (ctrl) ctrl.close(onClosed);
+      else if (typeof onClosed === "function") onClosed();
     };
 
-    window.addEventListener("resize", refreshOpenCards);
-    window.addEventListener("1a2b-theme-change", refreshOpenCards);
-
-    const enterLoaderCardEl = document.getElementById("enter-loader-card");
-    let enterLoaderCtrl = null;
-    window.__mountEnterLoaderCard = () => {
-      if (!enterLoaderCardEl) return;
-      if (!enterLoaderCtrl) {
-        try {
-          enterLoaderCtrl = attachGlassCard(enterLoaderCardEl, { live: true });
-          if (enterLoaderCtrl) cardControllers.set(enterLoaderCardEl, enterLoaderCtrl);
-        } catch (_) {
-          return;
+    const refreshOpenPopovers = () => {
+      popovers.forEach((ctrl, el) => {
+        if (el.dataset.lgSelectState === "open") {
+          try { ctrl.refresh(); } catch (_) {}
         }
-      }
-      requestAnimationFrame(() => {
-        try { enterLoaderCtrl?.refresh?.(); } catch (_) {}
       });
     };
-    if (enterLoaderCardEl) {
-      cardElements.push(enterLoaderCardEl);
+    window.addEventListener("resize", refreshOpenPopovers);
+    window.addEventListener("1a2b-theme-change", refreshOpenPopovers);
+  }).catch(() => {});
+
+  import("/assets/js/glass-result-modal.js").then(({ createResultModal }) => {
+    if (typeof createResultModal !== "function") return;
+    window.__resultModal = createResultModal({
+      t,
+      onPlayAgain: async () => {
+        if (!state.online) return;
+        if (resultHoldTimer) {
+          clearTimeout(resultHoldTimer);
+          resultHoldTimer = 0;
+        }
+        resultHoldingView = false;
+        returnedToLobbyRound = state.won ? state.round : 0;
+        triggerHaptic("selection");
+        render();
+        if (state.playing) {
+          try {
+            await fastFetchState();
+            render();
+          } catch (_) {}
+        }
+        const lobbyBtn = document.getElementById("lobby-btn");
+        if (lobbyBtn && state.online && (!state.playing || !state.on)) {
+          enterGameWithSweep(lobbyBtn, { bypassGuard: true });
+        }
+      },
+      onWatchOthers: () => {
+        if (resultHoldTimer) {
+          clearTimeout(resultHoldTimer);
+          resultHoldTimer = 0;
+        }
+        resultHoldingView = false;
+        returnedToLobbyRound = 0;
+        triggerHaptic("tap");
+        render();
+        const selector = Boolean(state.playing) ? "#game-view .watch" : "#lobby-view .watch";
+        const watchEl = document.querySelector(selector) || document.querySelector(".watch");
+        if (watchEl) watchEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      },
+      onClose: () => {
+        if (resultHoldTimer) {
+          clearTimeout(resultHoldTimer);
+          resultHoldTimer = 0;
+        }
+        resultHoldingView = false;
+        if (state.round > 0) returnedToLobbyRound = state.round;
+        triggerHaptic("tap");
+        render();
+        try {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } catch (_) {}
+      },
+    });
+    window.addEventListener("1a2b-theme-change", () => {
+      try { window.__resultModal?.refreshTheme?.(); } catch (_) {}
+    });
+  }).catch(() => {});
+
+  import("/assets/js/glass-slot-lens.js").then(({ attachGuessSlotLens }) => {
+    const stageEl = document.getElementById("guess-slots-stage");
+    const slotsEl = document.getElementById("guess-slots");
+    const lensEl = document.getElementById("slot-glass-lens");
+    if (!stageEl || !slotsEl || !lensEl || typeof attachGuessSlotLens !== "function") return;
+    const ctrl = attachGuessSlotLens(stageEl, slotsEl, lensEl);
+    if (!ctrl) return;
+    window.__slotLens = ctrl;
+    window.addEventListener("1a2b-theme-change", () => {
+      try { ctrl.refreshTheme(); } catch (_) {}
+    });
+    if (state.playing) {
+      const dups = duplicatePositions(typed);
+      ctrl.refreshContent();
+      ctrl.moveTo(dups.size || resultHoldingView ? -1 : typed.indexOf(""), true);
     }
   }).catch(() => {});
 </script>
