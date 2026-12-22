@@ -7,6 +7,10 @@
 <link rel="icon" type="image/png" href="__FAVICON__">
 <style>
   * { box-sizing: border-box; }
+  html, body {
+    text-rendering: optimizeLegibility;
+    font-kerning: normal;
+  }
   body {
     margin: 0;
     min-height: 100vh;
@@ -17,7 +21,7 @@
     background: var(--lg-canvas-bg, var(--outer, __OUTER__));
     background-attachment: fixed;
     color: var(--text, __TEXT__);
-    font-family: var(--font, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);
+    font-family: var(--font, "SF Pro Display", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif);
     -webkit-font-smoothing: antialiased;
   }
   .top-controls {
@@ -26,7 +30,8 @@
     right: 20px;
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 10px;
+    overflow: visible;
     z-index: 10;
   }
   .lang-btn,
@@ -66,15 +71,16 @@
   .theme-btn:active { box-shadow: var(--lg-light-primary-shadow-active, 0 1px 2px rgba(15, 23, 42, 0.08)); }
   .auth-card {
     width: min(92vw, 408px);
-    background: var(--lg-shell-bg, rgba(255, 253, 248, 0.84));
-    backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
-    -webkit-backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
-    border: 1px solid var(--lg-shell-border, rgba(255, 255, 255, 0.90));
-    border-radius: 30px;
+    background: var(--lg-plane-bg, var(--lg-shell-bg, rgba(255, 253, 248, 0.84)));
+    backdrop-filter: var(--lg-plane-blur, var(--lg-shell-blur, blur(18px) saturate(165%)));
+    -webkit-backdrop-filter: var(--lg-plane-blur, var(--lg-shell-blur, blur(18px) saturate(165%)));
+    border: 1px solid var(--lg-plane-border, var(--lg-shell-border, rgba(255, 255, 255, 0.90)));
+    border-radius: 28px;
     padding: 30px 28px;
-    box-shadow: 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 36px -12px rgba(15, 23, 42, 0.12)));
+    box-shadow: var(--lg-plane-shadow, 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 36px -12px rgba(15, 23, 42, 0.12))));
     display: grid;
     gap: 16px;
+    overflow: visible;
     animation: auth-card-in 420ms var(--ease-lg-liquid-unfold, var(--ease-out, ease-out)) both;
   }
   .auth-card > * {
@@ -95,16 +101,18 @@
   .brand-svg { width: 44px; height: 44px; flex-shrink: 0; display: block; }
   h1 {
     margin: 0;
-    font-size: 24px;
+    font-size: var(--type-title, 24px);
     font-weight: 800;
-    letter-spacing: -0.02em;
-    line-height: 1.15;
+    letter-spacing: -0.025em;
+    line-height: 1.12;
     color: var(--text, __TEXT__);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.52);
   }
   .subtitle {
     margin: 0;
     color: var(--muted, __MUTED__);
-    font-size: 14px;
+    font-size: var(--type-body, 14px);
+    letter-spacing: -0.005em;
     line-height: 1.55;
   }
   .error {
@@ -117,6 +125,8 @@
     color: var(--lg-tint-rose-ink, #5E0F24);
     font-size: 13px;
     font-weight: 600;
+    letter-spacing: 0.005em;
+    text-shadow: 0 0.5px 0 rgba(255, 255, 255, 0.36);
     line-height: 1.4;
     display: flex;
     align-items: center;
@@ -150,36 +160,22 @@
   .auth-card input:focus, .auth-card input:focus-visible {
     outline: none;
     border-color: var(--player, __PLAYER__);
-    box-shadow: 0 0 0 3px rgba(14, 116, 194, 0.16);
+    box-shadow: var(--lg-trough-focus, 0 0 0 3px rgba(14, 116, 194, 0.16));
   }
-  .submit-btn,
-  .submit-btn.lg-tactile-primary {
+  .submit-btn {
     width: 100%;
+    --action-height: 48px;
     height: 48px;
-    border: 1px solid var(--lg-tint-green-border, rgba(56, 86, 62, 0.44));
     border-radius: 999px;
-    background: var(--lg-tint-green-bg, #CBE2C9);
-    color: var(--lg-tint-green-ink, #0E351A);
     font: 600 16px/1 var(--font, "Noto Sans TC", sans-serif);
-    letter-spacing: -0.005em;
+    letter-spacing: -0.01em;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
-    box-shadow: var(--lg-tint-green-shadow, 0 8px 20px -6px rgba(86, 122, 82, 0.34));
-    transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .submit-btn:hover,
-    .submit-btn.lg-tactile-primary:hover {
-      background: var(--lg-tint-green-bg-hover, var(--lg-tint-green-bg));
-      border-color: var(--lg-tint-green-border, rgba(56, 86, 62, 0.54));
-      box-shadow: var(--lg-tint-green-shadow, 0 8px 20px -6px rgba(86, 122, 82, 0.34));
-      filter: none;
-    }
-  }
-  .submit-btn:active,
-  .submit-btn.lg-tactile-primary:active {
-    box-shadow: var(--lg-tint-green-shadow-active, 0 3px 10px -3px rgba(86, 122, 82, 0.24));
   }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    h1, .error {
+      text-shadow: none;
+    }
     .auth-card {
       background: var(--surface, #FFFFFF);
       backdrop-filter: none;
@@ -189,11 +185,6 @@
     .theme-btn {
       background: var(--surface, #FFFFFF);
       border-color: var(--border-strong, rgba(15, 23, 42, 0.34));
-    }
-    .submit-btn,
-    .submit-btn.lg-tactile-primary {
-      background: var(--lg-tint-green-solid, #CBE2C9);
-      border-color: var(--lg-tint-green-ink, #0E351A);
     }
     .error {
       background: var(--lg-tint-rose-solid, #EAC7CE);
@@ -230,7 +221,7 @@ __SHARED__
   <p class="subtitle" data-i18n="login_prompt"></p>
   <p class="error" data-i18n="__MESSAGE__"></p>
   <input type="password" name="token" autocomplete="current-password" autofocus required>
-  <button type="submit" class="submit-btn lg-tactile-primary" data-i18n="login"></button>
+  <button type="submit" class="submit-btn lg-glass-btn lg-tone-emerald" data-i18n="login"></button>
 </form>
 <script>
   const SVG_NS = "http://www.w3.org/2000/svg";

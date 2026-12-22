@@ -91,45 +91,22 @@
   .metric-chip.is-loss-high:active { box-shadow: var(--lg-tint-rose-shadow-active, 0 2px 6px -2px rgba(124, 48, 66, 0.20)); }
 
   .kick {
+    --action-height: 32px;
     height: 32px;
     font: 600 12px/1 var(--font);
     letter-spacing: -0.005em;
-    padding: 0 14px;
-    border: 1px solid var(--lg-tint-rose-border, rgba(124, 48, 66, 0.42));
+    padding: 0 15px;
     border-radius: 999px;
-    background: var(--lg-tint-rose-bg, #EED0D6);
-    box-shadow: var(--lg-tint-rose-shadow, 0 6px 16px -6px rgba(124, 48, 66, 0.26));
-    color: var(--lg-tint-rose-ink, #5E0F24);
     cursor: pointer;
     white-space: nowrap;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .kick:not(.armed):hover {
-      background: var(--lg-tint-rose-bg-hover, var(--lg-tint-rose-bg));
-      border-color: var(--lg-tint-rose-border-armed, rgba(124, 30, 52, 0.58));
-      box-shadow: var(--lg-tint-rose-shadow, 0 6px 16px -6px rgba(124, 48, 66, 0.26));
-      filter: none;
-    }
-  }
-  .kick.armed {
-    background: var(--lg-tint-rose-bg-armed, #E6B5C0);
-    border-color: var(--lg-tint-rose-border-armed, rgba(124, 30, 52, 0.58));
-    color: var(--lg-tint-rose-ink-armed, #4D091B);
-    box-shadow: var(--lg-tint-rose-shadow, 0 6px 16px -6px rgba(124, 48, 66, 0.26));
-  }
-  .kick.armed:active {
-    box-shadow: var(--lg-tint-rose-shadow-active, 0 3px 10px -3px rgba(124, 30, 52, 0.26));
   }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     .metric-chip { background: var(--surface, #FFFFFF); border-color: var(--border-strong, rgba(15, 23, 42, 0.34)); }
     .metric-chip.strong { background: var(--lg-tint-blue-solid, #C8DCF0); border-color: var(--lg-tint-blue-ink, #0B2E52); }
     .metric-chip.is-loss-warn { background: var(--lg-tint-amber-solid, #EBD9BA); border-color: var(--lg-tint-amber-ink, #4A2606); }
-    .metric-chip.is-loss-high,
-    .kick { background: var(--lg-tint-rose-solid, #EAC7CE); border-color: var(--lg-tint-rose-ink, #5E0F24); }
-    .kick.armed { background: var(--lg-tint-rose-solid-armed, #E2B1BB); border-color: var(--lg-tint-rose-ink-armed, #4D091B); }
+    .metric-chip.is-loss-high { background: var(--lg-tint-rose-solid, #EAC7CE); border-color: var(--lg-tint-rose-ink, #5E0F24); }
   }
   @media (prefers-reduced-motion: reduce) {
     .metric-chip, .metric-chip:hover, .metric-chip:active, .kick { transition: none; transform: none; }
@@ -169,7 +146,7 @@
     const armed = isArmed(key);
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "kick" + (armed ? " armed" : "");
+    button.className = "kick lg-glass-btn " + (armed ? "armed lg-tone-crimson" : "lg-tone-rose");
     const labelKey = armed ? "kick_confirm" : "kick";
     button.textContent = t(labelKey);
     button.addEventListener("click", () => confirmTap(key, () => postAction("kick", { id: player.id }), {

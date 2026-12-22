@@ -311,6 +311,7 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
   let holdTimer = 0;
   let graceTimer = 0;
   let clickSuppressTimer = 0;
+  let colorRefreshTimer = 0;
   let fade = null;
   let color = [1, 1, 1];
   let surface = [1, 1, 1];
@@ -385,7 +386,7 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
       const b = el.getBoundingClientRect();
       return {
         el,
-        leftInRoot: (b.left - a.left) / sx,
+        leftInRoot: (b.left - a.left) / sx - root.clientLeft,
         x: (b.left - a.left + b.width / 2) / sx,
         y: (b.top - a.top + b.height / 2) / sy,
         w: b.width / sx,
@@ -455,12 +456,22 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
     delete root.dataset.glassApart;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     view.dirty = true;
-    if (!cachedStyleKey) {
+    const refreshSelectedColor = () => {
+      if (active) return;
       const activeBtn = getOptionButtons().find(isBtnSelected);
-      if (activeBtn) {
-        selectedColor = getComputedStyle(activeBtn).color;
+      if (!activeBtn) return;
+      const nextColor = getComputedStyle(activeBtn).color;
+      if (nextColor && nextColor !== selectedColor) {
+        selectedColor = nextColor;
+        optionsPaintDirty = true;
       }
-    }
+    };
+    refreshSelectedColor();
+    clearTimeout(colorRefreshTimer);
+    colorRefreshTimer = window.setTimeout(() => {
+      colorRefreshTimer = 0;
+      refreshSelectedColor();
+    }, 400);
   };
 
   const start = () => {
@@ -532,8 +543,9 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
         return false;
       }
       const moving = a || b || c || d || e || f || g;
-      // The v152 highlight plays during the spring; it can't retain the canvas after settling.
-      if (!moving && !pressed && !apart && externalGoal === null) {
+      // The lens has landed, and stays for as long as its light does: handed back to the flat
+      // highlight sooner, the rest of the light would go out in one frame.
+      if (!moving && !pressed && !apart && externalGoal === null && !engine.lit(view)) {
         stop();
       }
       return moving;
@@ -567,8 +579,8 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
       const radius = pill ? 999 : Math.min(mr.x * swell * s, hx, hy);
 
       return {
-        left: -padX,
-        top: -padTop,
+        left: -padX - root.clientLeft,
+        top: -padTop - root.clientTop,
         width: lensBoxW,
         height: lensBoxH,
         unit,
@@ -804,6 +816,7 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
 
   const syncToButton = (activeBtn, opts = {}) => {
     const immediate = Boolean(opts.immediate);
+    const keepColor = selectedColor;
     const old = target;
     let btn = activeBtn;
     let next = null;
@@ -863,6 +876,7 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
       return;
     }
 
+    selectedColor = keepColor;
     view.visible = true;
     start();
     target = next;
@@ -1177,8 +1191,8 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         const fw = Math.max(2, Math.round(lensBoxW * dpr));
         const fh = Math.max(2, Math.round(lensBoxH * dpr));
-        canvas.style.left = `${-padX}px`;
-        canvas.style.top = `${-padTop}px`;
+        canvas.style.left = `${-padX - root.clientLeft}px`;
+        canvas.style.top = `${-padTop - root.clientTop}px`;
         canvas.style.width = `${lensBoxW}px`;
         canvas.style.height = `${lensBoxH}px`;
         if (canvas.width !== fw || canvas.height !== fh) {
@@ -1251,6 +1265,7 @@ export function attachGlassTabsLens(containerEl, thumbEl, options = {}) {
       clearTimeout(holdTimer);
       clearTimeout(graceTimer);
       clearTimeout(clickSuppressTimer);
+      clearTimeout(colorRefreshTimer);
       cancelFade();
       root.style.touchAction = prevTouchAction;
       delete root.dataset.glassHost;

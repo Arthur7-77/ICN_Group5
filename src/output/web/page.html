@@ -8,7 +8,6 @@
 <style>
   :root {
     --shade: __SHADE__;
-    --cjk-lift: -0.04em;
     --x-size: __X_SIZE_EM__em;
   }
 
@@ -47,20 +46,32 @@
     overflow: hidden;
     user-select: none;
   }
-  .app:not(.playing) .switch-view { display: none; }
-  .app:not(.playing) .playing-viewport { display: none; }
-  .app.playing { flex-direction: column; }
+  .app:not(.playing) .game { display: none; }
   .playing-viewport {
+    display: flex;
+    flex: 1;
     min-width: 0;
     min-height: 0;
+    overflow: clip;
   }
   .playing-track {
-    min-width: 0;
-    min-height: 0;
+    display: flex;
+    flex: 0 0 200%;
+    transform: translate3d(0, 0, 0);
+    transition: transform 340ms var(--ease-lg-liquid-unfold);
   }
-  .app.playing .view:not(.hidden) {
-    flex: 1;
-    min-height: 0;
+  .playing-track[data-view="note"] { transform: translate3d(-50%, 0, 0); }
+  .playing-track.is-dragging { transition: none; }
+  .playing-track > .view {
+    flex: 0 0 50%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 4px 10px 8px;
+  }
+  .game-footer {
+    flex: none;
+    padding-top: 4px;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
   }
   .view {
     display: flex;
@@ -77,21 +88,25 @@
     justify-content: space-between;
     width: 100%;
     min-height: 44px;
-    margin-bottom: 8px;
+    padding: 0 6px;
+    margin-bottom: 10px;
     gap: 8px;
     flex-shrink: 0;
+    overflow: visible;
   }
   .topbar-left {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     min-width: 0;
+    overflow: visible;
   }
   .topbar-right {
     display: flex;
     align-items: center;
     gap: 4px;
     margin-left: auto;
+    overflow: visible;
   }
   .lang-btn,
   .theme-btn {
@@ -141,44 +156,52 @@
   @media (hover: hover) and (pointer: fine) {
     .icon-btn:hover { background: var(--lg-quiet-bg); color: var(--text); border-color: var(--border-subtle); }
   }
-  .icon-btn svg, .key svg, .start svg { width: 22px; height: 22px; display: block; }
+  .icon-btn svg { width: 22px; height: 22px; display: block; }
   .help svg { width: 20px; height: 20px; }
   .quit svg { width: var(--x-size); height: var(--x-size); }
 
-  /* Connect & Lobby Views — 3-Zone Hierarchy */
+  /* Connect & Lobby Views — Sculptural 3-Zone Hierarchy */
   .lobby {
     align-items: center;
     justify-content: flex-start;
+    overflow-x: hidden;
     overflow-y: auto;
-    padding-top: 0;
-    padding-bottom: 12px;
+    padding: 2px 10px 16px;
   }
   .lobby > * { flex-shrink: 0; }
   .hero {
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 10px;
-    margin-top: clamp(4px, 1.8dvh, 16px);
+    gap: 12px;
+    margin-top: clamp(8px, 2.4dvh, 22px);
   }
   .brand-mark {
-    width: 36px;
-    height: 36px;
+    width: 42px;
+    height: 42px;
     flex-shrink: 0;
     display: block;
-    filter: drop-shadow(0 1px 1px rgba(31, 26, 22, 0.08));
+    filter:
+      drop-shadow(0 6px 14px rgba(15, 23, 42, 0.11))
+      drop-shadow(0 1px 1px rgba(255, 255, 255, 0.85));
   }
   .title {
     font-family: var(--font-mono);
-    font-size: clamp(34px, 10vw, 44px);
+    font-size: clamp(36px, 9.5vw, 46px);
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.055em;
     line-height: 1;
-    color: var(--text);
+    background: linear-gradient(180deg, var(--text) 0%, color-mix(in srgb, var(--text) 72%, var(--player)) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
   }
   .lobby .server {
-    margin-top: 10px;
-    padding: 4px 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    padding: 5px 14px;
     max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -189,45 +212,75 @@
     box-shadow: var(--lg-trough-shadow);
     color: var(--muted);
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
     font-variant-numeric: tabular-nums;
+  }
+  .lobby .server::before {
+    content: "";
+    width: 6.5px;
+    height: 6.5px;
+    border-radius: 50%;
+    background: #10B981;
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    flex-shrink: 0;
   }
   .lobby .server:empty { display: none; }
 
-  /* Zone 2: Unified Silky Pastel Frosted Action Card (no nested backdrop-filter) */
+  /* Zone 2: Unified Silky Frosted Action Card (overflow: visible for WebGL2 shadows) */
   .action-card {
+    position: relative;
     width: 100%;
-    max-width: 360px;
-    margin-top: 14px;
-    padding: 16px;
-    border-radius: 24px;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.68) 0%, rgba(253, 249, 255, 0.54) 52%, rgba(255, 255, 255, 0.62) 100%);
+    max-width: 372px;
+    margin-top: 16px;
+    padding: 22px 20px;
+    border-radius: 28px;
+    overflow: visible;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.72) 0%, rgba(253, 249, 255, 0.56) 52%, rgba(255, 255, 255, 0.66) 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.86);
     box-shadow:
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
-      0 10px 26px -10px rgba(72, 64, 58, 0.12),
-      0 2px 6px rgba(72, 64, 58, 0.05);
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.56),
+      0 14px 32px -12px rgba(64, 60, 56, 0.13),
+      0 2px 6px rgba(64, 60, 56, 0.05);
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 14px;
+  }
+  [data-theme="warm"] .action-card,
+  [data-theme="warm"] .watch,
+  [data-theme="warm"] .lobby-board {
+    background: linear-gradient(155deg, rgba(255, 252, 246, 0.74) 0%, rgba(252, 245, 236, 0.58) 52%, rgba(255, 251, 244, 0.66) 100%);
+    border-color: rgba(255, 251, 242, 0.88);
+    box-shadow:
+      inset 0 1.5px 1px rgba(255, 253, 248, 0.96),
+      inset 0 -1px 1px rgba(255, 248, 238, 0.56),
+      0 14px 32px -12px rgba(84, 62, 36, 0.14),
+      0 2px 6px rgba(84, 62, 36, 0.05);
   }
   .lobby-count {
+    align-self: center;
     margin: 0;
-    padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.46);
-    border: 1px solid rgba(255, 255, 255, 0.74);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    padding: 5px 14px;
+    max-width: 100%;
+    background: rgba(255, 255, 255, 0.52);
+    border: 1px solid rgba(255, 255, 255, 0.78);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92), 0 1px 2px rgba(15, 23, 42, 0.04);
     border-radius: 999px;
     color: var(--text);
     font-size: 12.5px;
     font-weight: 600;
     text-align: center;
     font-variant-numeric: tabular-nums;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.012em;
+  }
+  [data-theme="warm"] .lobby-count {
+    background: rgba(255, 252, 245, 0.56);
+    border-color: rgba(255, 251, 242, 0.80);
   }
   .lobby-count:empty { display: none; }
 
@@ -235,17 +288,17 @@
     color: var(--muted);
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.045em;
     text-align: center;
     margin-top: 2px;
   }
   .target-input {
     margin-top: 0;
     width: 100%;
-    height: 46px;
+    height: 48px;
     padding: 0 18px;
     text-align: center;
-    font: 500 15px var(--font-mono);
+    font: 500 16px var(--font-mono);
     color: var(--text);
     background: var(--lg-trough-bg);
     backdrop-filter: none;
@@ -253,110 +306,194 @@
     border: 1px solid var(--lg-trough-border);
     border-radius: 999px;
     box-shadow: var(--lg-trough-shadow);
-    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), background-color 120ms var(--ease-out);
+    transition: border-color 140ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms var(--ease-out);
   }
   .target-input:focus, .target-input:focus-visible {
     outline: none;
-    background: rgba(255, 255, 255, 0.74);
+    background: rgba(255, 255, 255, 0.78);
     border-color: var(--lg-tint-blue-border);
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-blue-ink) 16%, transparent);
   }
+  [data-theme="warm"] .target-input:focus,
+  [data-theme="warm"] .target-input:focus-visible,
+  [data-theme="warm"] .name-row:focus-within {
+    background: rgba(255, 252, 246, 0.84);
+  }
 
-  /* Unified Name Row — full cut-glass capsule */
+  /* Sleek Carved-Glass Name Capsule (direct edit, Enter to play) */
+  .name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
   .name-row {
+    position: relative;
     display: flex;
     align-items: center;
-    gap: 6px;
-    margin-top: 0;
-    padding: 4px;
+    padding: 4px 8px;
     width: 100%;
+    min-height: 48px;
     background: var(--lg-trough-bg);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     border: 1px solid var(--lg-trough-border);
     border-radius: 999px;
     box-shadow: var(--lg-trough-shadow);
-    transition: border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), background-color 120ms var(--ease-out);
+    transition: border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms var(--ease-out);
+  }
+  .name-row.has-name {
+    border-color: color-mix(in srgb, var(--lg-tint-green-border) 42%, var(--lg-trough-border));
   }
   .name-row:focus-within {
-    background: rgba(255, 255, 255, 0.74);
+    background: rgba(255, 255, 255, 0.80);
     border-color: var(--lg-tint-blue-border);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-blue-ink) 16%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-blue-ink) 15%, transparent);
+  }
+  .name-row[data-name-state="saved"] {
+    border-color: var(--lg-tint-green-border);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-green-ink) 14%, transparent);
+  }
+  .name-row[data-name-state="error"] {
+    border-color: var(--lg-tint-rose-border-armed);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--lg-tint-rose-ink) 16%, transparent);
+    background: color-mix(in srgb, var(--lg-tint-rose-solid) 24%, rgba(255, 255, 255, 0.72));
+  }
+  .name-badge-icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    color: var(--muted);
+    opacity: 0.72;
+    pointer-events: none;
+    transition: color 180ms var(--ease-out), opacity 180ms var(--ease-out);
+  }
+  .name-badge-icon svg {
+    width: 17px;
+    height: 17px;
+    display: block;
+  }
+  .name-row.has-name .name-badge-icon {
+    color: #0E7A50;
+    opacity: 1;
+  }
+  .name-row[data-name-state="error"] .name-badge-icon {
+    color: var(--lg-tint-rose-ink);
+    opacity: 1;
   }
   .name-input {
     flex: 1;
     min-width: 0;
-    height: 36px;
-    padding: 0 12px;
+    height: 38px;
+    padding: 0 6px;
     border: none;
     background: transparent;
     color: var(--text);
-    font: 500 15px var(--font);
+    font: 500 16px/1.2 var(--font);
+    letter-spacing: 0.005em;
     text-align: center;
   }
+  .name-row.has-name .name-input {
+    font-weight: 600;
+  }
   .name-input:focus, .name-input:focus-visible { outline: none; }
-  .name-input::placeholder { color: var(--muted); opacity: 0.72; }
-  .name-save {
-    height: 36px;
-    padding: 0 16px;
-    border: 1px solid var(--lg-tint-blue-border);
+  .name-input::placeholder { color: var(--muted); opacity: 0.72; font-weight: 400; }
+  .name-clear-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    margin: 0;
+    border: none;
     border-radius: 999px;
-    background: var(--lg-tint-blue-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    color: var(--lg-tint-blue-ink);
-    text-shadow: none;
-    box-shadow: var(--lg-tint-blue-shadow);
-    font: 600 13px var(--font);
-    letter-spacing: 0.015em;
+    background: transparent;
+    color: var(--muted);
+    opacity: 0;
+    pointer-events: none;
     cursor: pointer;
-    flex-shrink: 0;
-    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), transform 120ms ease-out;
+    transition: opacity 150ms var(--ease-out), color 120ms var(--ease-out), background-color 120ms var(--ease-out), transform 120ms var(--ease-out);
+  }
+  .name-clear-btn svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+  }
+  .name-row.has-value:focus-within .name-clear-btn {
+    opacity: 0.72;
+    pointer-events: auto;
   }
   @media (hover: hover) and (pointer: fine) {
-    .name-save:hover { background: var(--lg-tint-blue-bg-hover); }
+    .name-row.has-value:hover .name-clear-btn {
+      opacity: 0.72;
+      pointer-events: auto;
+    }
+    .name-clear-btn:hover {
+      opacity: 1 !important;
+      color: var(--text);
+      background: var(--lg-quiet-bg);
+    }
   }
-  .name-save:active, .name-save[data-pressed="true"] {
-    background: var(--lg-tint-blue-bg);
-    box-shadow: var(--lg-tint-blue-shadow-active);
+  .name-clear-btn:active {
+    transform: scale(0.92);
   }
   .name-hint {
     color: var(--muted);
-    font-size: 11px;
+    font-size: 11.5px;
+    letter-spacing: 0.015em;
     text-align: center;
-    margin-top: -4px;
-    line-height: 1.3;
+    margin: 0;
+    line-height: 1.35;
+    max-height: 28px;
+    opacity: 0.86;
+    overflow: hidden;
+    transition: max-height 240ms var(--ease-out), opacity 180ms var(--ease-out), margin-top 240ms var(--ease-out);
+  }
+  .name-hint.is-collapsed {
+    max-height: 0;
+    opacity: 0;
+    margin-top: -6px;
+    pointer-events: none;
   }
 
-  /* Primary CTA Buttons — True Cut-Glass Green Capsule */
-  .start {
-    margin-top: 2px;
-    width: 100%;
-    height: 54px;
-    border: 1px solid var(--lg-tint-green-border);
-    border-radius: 999px;
-    background: var(--lg-tint-green-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    color: var(--lg-tint-green-ink);
-    text-shadow: none;
-    box-shadow: var(--lg-tint-green-shadow);
-    font-size: 17px;
-    font-weight: 600;
-    letter-spacing: 0.015em;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
+  /* Match the reference capsule and keep the visible glyphs crisp across ZH & EN. */
+  button.lg-glass-btn.start,
+  button.lg-glass-btn.key.send,
+  button.lg-glass-btn.rules-close {
+    --type-scale: 0.295;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    aspect-ratio: 637 / 186;
+    height: var(--action-height);
+    max-width: 100%;
+    padding: 0 18px 0.04em;
+    font: 600 max(13.5px, calc(var(--action-height) * var(--type-scale)))/1 var(--font);
+    letter-spacing: 0.02em;
     cursor: pointer;
-    transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out), border-color 140ms var(--ease-out), box-shadow 120ms ease-out, transform 120ms ease-out;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .start:not(:disabled):hover { background: var(--lg-tint-green-bg-hover); }
+  :is(button.lg-glass-btn.start, button.lg-glass-btn.key.send, button.lg-glass-btn.rules-close):lang(en) {
+    --type-scale: 0.34;
+    font-family: var(--font);
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    padding-bottom: 0;
   }
-  .start:active, .start[data-pressed="true"] {
-    background: var(--lg-tint-green-bg);
-    box-shadow: var(--lg-tint-green-shadow-active);
+  .start {
+    --action-height: 54px;
+    margin-top: 2px;
+  }
+  #lobby-btn {
+    min-width: 210px;
+    height: 54px;
+    padding: 0 24px 0.04em;
+    aspect-ratio: auto;
+    border-radius: 999px;
+  }
+  #lobby-btn #lobby-text {
+    display: inline-block;
   }
   .start:disabled {
     background: var(--lg-trough-bg);
@@ -365,42 +502,8 @@
     box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
     cursor: default;
   }
-  .start .icon { display: block; line-height: 0; }
-  .start .label { line-height: 1; position: relative; top: var(--cjk-lift); }
-  .start:disabled .icon, .start.done .icon { display: none; }
-
-  .lobby-btn { margin-top: 2px; border-radius: 999px; }
-  .lobby-btn .icon-play, .lobby-btn.ready .icon-enter { display: none; }
-  .lobby-btn.ready .icon-play { display: block; }
-  .lobby-btn.ready,
-  .lobby-btn.join {
-    background: var(--lg-tint-green-bg);
-    border: 1px solid var(--lg-tint-green-border);
-    color: var(--lg-tint-green-ink);
-    text-shadow: none;
-    box-shadow: var(--lg-tint-green-shadow);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .lobby-btn.ready:not(:disabled):hover,
-    .lobby-btn.join:not(:disabled):hover {
-      background: var(--lg-tint-green-bg-hover);
-    }
-  }
-  .lobby-btn.ready:active, .lobby-btn.ready[data-pressed="true"],
-  .lobby-btn.join:active, .lobby-btn.join[data-pressed="true"] {
-    background: var(--lg-tint-green-bg);
-    box-shadow: var(--lg-tint-green-shadow-active);
-  }
   .lobby-btn.done {
-    background: var(--lg-tint-green-bg);
-    color: var(--lg-tint-green-ink);
-    text-shadow: none;
-    border: 1px solid var(--lg-tint-green-border);
-    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+    --lg-glass-ring: 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 18%, transparent);
   }
 
   /* Notices */
@@ -414,30 +517,115 @@
   }
   .lobby .notice { margin-top: 0; min-height: 0; }
   .lobby .notice:empty { display: none; padding: 0; margin-top: 0; }
+  .game-feedback {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 12px;
+    min-height: calc(1.45em + 8px);
+    overflow-wrap: anywhere;
+  }
+  .guess-result {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 30px;
+    min-width: 112px;
+    padding: 2px 6px;
+    overflow: visible;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .guess-result[hidden] { display: none; }
+  .guess-result-item {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    will-change: transform, opacity, filter;
+  }
+  .guess-result-item.is-entering {
+    animation: guessResultEnter 280ms var(--ease-lg-liquid-unfold) both;
+  }
+  .guess-result-item.is-entering-delayed {
+    animation: guessResultEnter 280ms var(--ease-lg-liquid-unfold) 40ms both;
+  }
+  .guess-result-item.is-exiting {
+    position: absolute;
+    inset: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+    animation: guessResultExit 200ms var(--ease-out) forwards;
+  }
+  @keyframes guessResultEnter {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 12px, 0) scale(0.92);
+      filter: blur(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0);
+    }
+  }
+  @keyframes guessResultExit {
+    from {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+      filter: blur(0);
+    }
+    to {
+      opacity: 0;
+      transform: translate3d(0, -14px, 0) scale(0.90);
+      filter: blur(4px);
+    }
+  }
+  .guess-result-guess {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 0.10em;
+    color: var(--text);
+  }
+  .game-notice {
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+  }
+  .game-notice:empty { display: none; }
+  .game-notice[data-tone="success"] { color: var(--lg-tint-green-ink); }
+  .game-notice[data-tone="warning"] { color: var(--lg-tint-amber-ink); }
+  .game-notice[data-tone="error"] { color: var(--lg-tint-rose-ink); }
 
-  /* Zone 3: Watch Sub-Card (silky pastel frosted glass, no nested backdrop-filter) */
+  /* Zone 3: Watch Sub-Card (unified 26px glass geometry) */
   .watch {
     display: none;
     flex-direction: column;
     width: 100%;
-    max-width: 360px;
-    margin-top: 12px;
-    padding: 14px;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(253, 249, 255, 0.52) 52%, rgba(255, 255, 255, 0.60) 100%);
+    max-width: 372px;
+    margin-top: 14px;
+    padding: 16px;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.70) 0%, rgba(253, 249, 255, 0.54) 52%, rgba(255, 255, 255, 0.64) 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.84);
-    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    border-radius: 26px;
     box-shadow:
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
-      0 10px 26px -10px rgba(72, 64, 58, 0.12),
-      0 2px 6px rgba(72, 64, 58, 0.05);
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.54),
+      0 14px 30px -12px rgba(64, 60, 56, 0.12),
+      0 2px 6px rgba(64, 60, 56, 0.05);
   }
   .app.watching .watch { display: flex; }
   #keypad-view .watch { flex: 1; min-height: 0; max-width: none; border-radius: 24px; padding: 14px; }
   .app.watching #keypad-view .keys { display: none; }
-  .app.watching #keypad-view .notice { flex: none; margin: 4px 0 0; }
   .watch-hint {
     color: var(--muted);
     font-size: 11px;
@@ -453,28 +641,19 @@
     margin-top: 10px;
   }
   .watch-player {
+    --action-height: 34px;
     display: inline-flex;
     align-items: center;
     gap: 6px;
     min-width: 54px;
     height: 34px;
     padding: 0 12px;
-    border: 1px solid var(--lg-light-primary-border);
     border-radius: 999px;
-    background: var(--lg-light-primary-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    box-shadow: var(--lg-light-primary-shadow);
-    color: #11161C;
-    text-shadow: none;
     font: 600 13px var(--font);
     letter-spacing: 0.01em;
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), transform 120ms ease-out;
-  }
-  .watch-player:active, .watch-player[data-pressed="true"] {
-    box-shadow: var(--lg-light-primary-shadow-active);
   }
   .watch-dot {
     width: 6px;
@@ -483,55 +662,24 @@
     background: var(--muted);
     flex-shrink: 0;
   }
-  .watch-player.playing {
-    color: var(--lg-tint-amber-ink);
-    background: var(--lg-tint-amber-bg);
-    border-color: var(--lg-tint-amber-border);
-    box-shadow: var(--lg-tint-amber-shadow);
-  }
   .watch-player.playing .watch-dot { background: var(--lg-tint-amber-ink); }
-  .watch-player.playing:active, .watch-player.playing[data-pressed="true"] {
-    box-shadow: var(--lg-tint-amber-shadow-active);
-  }
-  .watch-player.won {
-    color: var(--lg-tint-green-ink);
-    background: var(--lg-tint-green-bg);
-    border-color: var(--lg-tint-green-border);
-    box-shadow: var(--lg-tint-green-shadow);
-  }
   .watch-player.won .watch-dot { background: var(--lg-tint-green-ink); }
-  .watch-player.won:active, .watch-player.won[data-pressed="true"] {
-    box-shadow: var(--lg-tint-green-shadow-active);
-  }
   .watch-player.left, .watch-player.unfinished {
     color: var(--muted);
     background: var(--lg-trough-bg);
-    border-color: var(--lg-trough-border);
+    border: 1px solid var(--lg-trough-border);
     box-shadow: none;
   }
   .watch-player.left .watch-dot, .watch-player.unfinished .watch-dot {
     background: var(--muted);
     opacity: 0.55;
   }
-  .watch-player.selected {
-    background: var(--lg-tint-blue-bg);
-    color: var(--lg-tint-blue-ink);
-    border-color: var(--lg-tint-blue-border);
-    box-shadow: var(--lg-tint-blue-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
+  .watch-player.selected:not(.won) {
+    --lg-glass-ring: 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
   }
-  .watch-player.selected:active, .watch-player.selected[data-pressed="true"] {
-    box-shadow: var(--lg-tint-blue-shadow-active), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-blue-ink) 18%, transparent);
-  }
+  .watch-player.selected:not(.won) .watch-dot { background: var(--lg-tint-blue-ink); }
   .watch-player.won.selected {
-    background: var(--lg-tint-green-bg);
-    color: var(--lg-tint-green-ink);
-    border-color: var(--lg-tint-green-border);
-    box-shadow: var(--lg-tint-green-shadow), 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 20%, transparent);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .watch-player.playing:not(.selected):hover { background: var(--lg-tint-amber-bg-hover); }
-    .watch-player.won:hover { background: var(--lg-tint-green-bg-hover); }
-    .watch-player.selected:not(.won):hover { background: var(--lg-tint-blue-bg-hover); }
+    --lg-glass-ring: 0 0 0 2.5px color-mix(in srgb, var(--lg-tint-green-ink) 20%, transparent);
   }
   .watch-scroll {
     flex: 1;
@@ -552,56 +700,84 @@
   }
   .app.picking #lobby-board { display: none; }
 
-  /* Zone 3: Lobby Leaderboard Card (silky pastel frosted glass, no nested backdrop-filter) */
+  /* Zone 3: Lobby Leaderboard Card (unified 26px glass geometry + top-3 medal pills) */
   .lobby-board {
     width: 100%;
-    max-width: 360px;
-    margin-top: 12px;
-    padding: 14px;
+    max-width: 372px;
+    margin-top: 14px;
+    padding: 16px;
     overflow-x: auto;
-    background: linear-gradient(155deg, rgba(255, 255, 255, 0.66) 0%, rgba(253, 249, 255, 0.52) 52%, rgba(255, 255, 255, 0.60) 100%);
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.70) 0%, rgba(253, 249, 255, 0.54) 52%, rgba(255, 255, 255, 0.64) 100%);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid rgba(255, 255, 255, 0.84);
-    border-radius: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.86);
+    border-radius: 26px;
     box-shadow:
-      inset 0 1.5px 1px rgba(255, 255, 255, 0.94),
-      inset 0 -1px 1px rgba(255, 255, 255, 0.52),
-      0 10px 26px -10px rgba(72, 64, 58, 0.12),
-      0 2px 6px rgba(72, 64, 58, 0.05);
+      inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
+      inset 0 -1px 1px rgba(255, 255, 255, 0.54),
+      0 14px 30px -12px rgba(64, 60, 56, 0.12),
+      0 2px 6px rgba(64, 60, 56, 0.05);
   }
   .lobby-board .board-title {
     color: var(--muted);
     font-size: 11px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.10em;
     text-transform: uppercase;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
     text-align: center;
   }
-  .lobby-board table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .lobby-board table { width: 100%; border-collapse: separate; border-spacing: 0 2px; font-size: 13px; }
   .lobby-board td {
-    padding: 7px 5px;
-    border-bottom: 1px solid var(--border-subtle);
+    padding: 7px 6px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border-subtle) 75%, transparent);
     white-space: nowrap;
   }
   .lobby-board tr:last-child td { border-bottom: none; }
   .lobby-board td:first-child {
-    width: 28px;
-    text-align: left;
+    width: 34px;
+    text-align: center;
+    padding-left: 6px;
+    padding-right: 4px;
+  }
+  .lobby-board .rank-pill {
+    display: inline-grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    color: var(--muted);
     font-variant-numeric: tabular-nums;
-    padding-left: 8px;
+    color: var(--muted);
+  }
+  .lobby-board .rank-pill.rank-1 {
+    background: linear-gradient(180deg, rgba(254, 240, 186, 0.92), rgba(238, 206, 118, 0.86));
+    border: 1px solid rgba(168, 122, 24, 0.34);
+    color: #5E3A04;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  }
+  .lobby-board .rank-pill.rank-2 {
+    background: linear-gradient(180deg, rgba(242, 246, 250, 0.95), rgba(214, 222, 232, 0.88));
+    border: 1px solid rgba(94, 108, 126, 0.30);
+    color: #2B3646;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+  }
+  .lobby-board .rank-pill.rank-3 {
+    background: linear-gradient(180deg, rgba(248, 224, 204, 0.92), rgba(226, 184, 150, 0.86));
+    border: 1px solid rgba(146, 86, 46, 0.30);
+    color: #54280A;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80);
   }
   .lobby-board td:nth-child(2) {
     text-align: left;
-    max-width: 120px;
+    max-width: 124px;
     overflow: hidden;
     text-overflow: ellipsis;
     font-weight: 500;
+    color: var(--text);
   }
   .lobby-board td:nth-child(n+3) {
     color: var(--muted);
@@ -614,18 +790,20 @@
   .lobby-board td:last-child {
     padding-right: 10px;
   }
-  .lobby-board tr.me { background: color-mix(in srgb, var(--lg-tint-blue-solid) 42%, transparent); }
+  .lobby-board tr.me td {
+    background: color-mix(in srgb, var(--lg-tint-green-solid) 44%, transparent);
+    border-bottom-color: transparent;
+  }
   .lobby-board tr.me td:first-child {
-    box-shadow: inset 3px 0 0 var(--lg-tint-blue-ink);
-    color: var(--lg-tint-blue-ink);
-    border-radius: 10px 0 0 10px;
+    box-shadow: inset 3px 0 0 #0E7A50;
+    border-radius: 11px 0 0 11px;
   }
   .lobby-board tr.me td:last-child {
-    border-radius: 0 10px 10px 0;
+    border-radius: 0 11px 11px 0;
   }
   .lobby-board tr.me td:nth-child(2) {
-    color: var(--lg-tint-blue-ink);
-    font-weight: 600;
+    color: var(--lg-tint-green-ink);
+    font-weight: 700;
   }
 
   /* In-Game Header */
@@ -633,7 +811,7 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 12px;
     flex-shrink: 0;
   }
   .title-row {
@@ -645,13 +823,13 @@
   }
   .player {
     color: var(--player);
-    font-size: 16px;
+    font-size: 15.5px;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: 0.01em;
+    letter-spacing: 0.015em;
     display: inline-flex;
     align-items: center;
-    gap: 7px;
+    gap: 8px;
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -663,6 +841,7 @@
     height: 8px;
     border-radius: 50%;
     background: var(--player);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--player) 16%, transparent);
     flex-shrink: 0;
   }
   .title-actions {
@@ -678,19 +857,26 @@
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    background: rgba(255, 255, 255, 0.44);
-    border: 1px solid rgba(255, 255, 255, 0.74);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88);
+    background: rgba(255, 255, 255, 0.48);
+    border: 1px solid rgba(255, 255, 255, 0.76);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.90);
     border-radius: 999px;
     font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
+  }
+  [data-theme="warm"] .row {
+    background: rgba(255, 252, 245, 0.54);
+    border-color: rgba(255, 251, 242, 0.80);
   }
   .timer {
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-weight: 600;
-    font-size: 13px;
+    font-size: 12.5px;
+    letter-spacing: 0.02em;
     color: var(--text);
   }
   .timer:empty { display: none; }
@@ -707,8 +893,8 @@
   .boxes {
     display: flex;
     justify-content: center;
-    gap: 10px;
-    flex-shrink: 0;
+    gap: clamp(4px, 2vw, 10px);
+    container-type: inline-size;
   }
   @keyframes boxes-win-pulse {
     0% { transform: scale(1); }
@@ -728,8 +914,11 @@
     appearance: none;
     cursor: pointer;
     flex: 1 1 0;
-    max-width: 88px;
+    min-width: 0;
+    max-width: 72px;
+    max-height: 60px;
     aspect-ratio: 88 / 80;
+    min-height: 32px;
     padding: 0;
     position: relative;
     border-radius: 20px;
@@ -743,8 +932,9 @@
     display: grid;
     place-items: center;
     font-family: var(--font-mono);
-    font-size: clamp(28px, 9vw, 40px);
+    font-size: clamp(16px, calc(62cqw / var(--slot-count, 4)), 36px);
     font-weight: 600;
+    line-height: 1;
     font-variant-numeric: tabular-nums;
     transition: border-color 120ms var(--ease-out), background-color 120ms var(--ease-out), box-shadow 120ms var(--ease-out), color 120ms var(--ease-out), transform 120ms ease-out;
   }
@@ -763,10 +953,10 @@
   .box.active::after {
     content: "";
     position: absolute;
-    bottom: 12px;
+    bottom: 15%;
     left: 50%;
     transform: translateX(-50%);
-    width: 20px;
+    width: min(20px, 55%);
     height: 3px;
     border-radius: 999px;
     background: var(--lg-tint-blue-ink);
@@ -794,7 +984,6 @@
 
   /* 4x10 Deduction Matrix — Silky Pastel Frosted Card */
   .marks {
-    margin-top: 14px;
     padding: 10px 8px;
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.64) 0%, rgba(253, 249, 255, 0.50) 52%, rgba(255, 255, 255, 0.58) 100%);
     backdrop-filter: none;
@@ -889,18 +1078,19 @@
   }
   .marks-hint {
     color: var(--muted);
-    font-size: 11px;
-    line-height: 1.45;
+    font-size: 11.5px;
+    line-height: 1.5;
+    letter-spacing: 0.01em;
     white-space: pre-line;
     text-align: center;
-    margin-top: 6px;
+    margin-top: 8px;
     flex-shrink: 0;
   }
 
   /* History & Watch Tables — Silky Pastel Frosted Card */
   .history {
     flex: 1;
-    min-height: 0;
+    min-height: 64px;
     overflow-y: auto;
     margin-top: 12px;
     background: linear-gradient(155deg, rgba(255, 255, 255, 0.64) 0%, rgba(253, 249, 255, 0.50) 52%, rgba(255, 255, 255, 0.58) 100%);
@@ -976,68 +1166,30 @@
     color: var(--lg-tint-green-ink);
     box-shadow: var(--lg-tint-green-shadow);
   }
-  .watch-scroll td { padding: 5px 8px; font-size: 15px; }
-
-  /* Keypad View & Feedback Banner */
-  #keypad-view .notice {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    align-self: center;
-    max-width: 100%;
-    min-height: 44px;
-    margin: auto 0;
-    padding: 10px 20px;
-    border-radius: 999px;
-    background: var(--lg-tint-blue-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    border: 1px solid var(--lg-tint-blue-border);
-    box-shadow: var(--lg-tint-blue-shadow);
-    color: var(--lg-tint-blue-ink);
-    text-shadow: none;
-    font-family: var(--font-mono);
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 0.03em;
-    font-variant-numeric: tabular-nums;
-  }
-  #keypad-view .notice:empty {
-    visibility: hidden;
-    background: transparent;
-    border-color: transparent;
-    box-shadow: none;
-  }
-  #keypad-view .notice[data-kind="win"] {
-    background: var(--lg-tint-green-bg);
-    border-color: var(--lg-tint-green-border);
-    color: var(--lg-tint-green-ink);
-    box-shadow: var(--lg-tint-green-shadow);
-  }
-  #keypad-view .notice[data-kind="warn"],
-  #keypad-view .notice[data-kind="zero"] {
+  .result-pill.zero {
     background: var(--lg-tint-amber-bg);
-    border-color: var(--lg-tint-amber-border);
+    border: 1px solid var(--lg-tint-amber-border);
     color: var(--lg-tint-amber-ink);
     box-shadow: var(--lg-tint-amber-shadow);
   }
-  #keypad-view .notice[data-kind="warn"] {
-    font-family: var(--font);
-    font-size: 15px;
-    letter-spacing: 0;
-  }
+  .watch-scroll td { padding: 5px 8px; font-size: 15px; }
 
+  /* Keypad */
   .keys {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 96px));
+    grid-template-rows: repeat(3, minmax(44px, 1fr)) minmax(44px, auto);
     justify-content: center;
-    gap: 12px 14px;
-    margin-top: auto;
-    flex-shrink: 0;
+    gap: 10px 14px;
+    flex: 1;
+    overflow: visible;
+    /* Reserve space for the WebGL2 glass rims/shadows inside the scrolling drawer. */
+    padding: 8px 10px 20px;
+    min-height: 236px;
+    max-height: 344px;
+    margin: auto 0;
   }
   .key {
-    height: clamp(54px, 9.2dvh, 72px);
     border: 1px solid var(--lg-light-primary-border);
     border-radius: 20px;
     background: var(--lg-light-primary-bg);
@@ -1056,36 +1208,24 @@
     place-items: center;
     transition: background-color 100ms ease-out, box-shadow 100ms ease-out, transform 120ms ease-out;
   }
-  .key:active, .key[data-pressed="true"] {
+  .key:not(.send):is(:active, [data-pressed="true"]) {
     box-shadow: var(--lg-light-primary-shadow-active);
   }
   .key.send {
+    --action-height: clamp(44px, 16vw, 60px);
     grid-column: span 2;
-    border-radius: 999px;
-    background: var(--lg-tint-green-bg);
-    border: 1px solid var(--lg-tint-green-border);
-    color: var(--lg-tint-green-ink);
-    text-shadow: none;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    box-shadow: var(--lg-tint-green-shadow);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .key.send:hover { background: var(--lg-tint-green-bg-hover); }
-  }
-  .key.send:active, .key.send[data-pressed="true"] {
-    background: var(--lg-tint-green-bg);
-    box-shadow: var(--lg-tint-green-shadow-active);
+    width: 100%;
+    height: auto;
+    min-height: 44px;
+    max-height: 100%;
   }
 
-  /* Mobile Segmented Sliding Pill Switcher (WebGL2 Liquid Glass Lens) */
+  /* Drawer Switcher */
   .switch-view {
     display: flex;
     justify-content: center;
-    margin-top: 10px;
-    padding: 4px 0 2px;
+    margin-top: 8px;
+    padding: 2px 0;
     flex-shrink: 0;
   }
   .seg-track,
@@ -1102,6 +1242,7 @@
     border: 1px solid var(--lg-trough-border);
     box-shadow: var(--lg-trough-shadow);
   }
+  .seg-track[data-active="note"] { --active-segment: 1; }
   .seg-thumb,
   #mobile-seg-thumb {
     position: absolute;
@@ -1113,17 +1254,17 @@
     background: var(--lg-tabs-lens-color);
     border: none;
     box-shadow: inset 0 1px 0.5px #FFFFFF, 0 0 0 0.5px rgba(15, 23, 42, 0.09), 0 2px 6px -1px rgba(15, 23, 42, 0.12);
-    transform: translateX(0%);
+    transform: translateX(calc(100% * var(--drawer-progress, var(--active-segment, 0))));
     transition: transform 280ms var(--ease-lg-liquid-unfold), opacity 120ms var(--ease-out);
     pointer-events: none;
     z-index: 0;
   }
-  .seg-thumb.is-lg-spring-driven {
-    transition: opacity 120ms var(--ease-out);
+  .seg-thumb.is-lg-spring-driven,
+  #mobile-seg-thumb.is-lg-spring-driven {
+    box-shadow: none;
+    transition: none;
   }
-  .seg-track[data-active="keypad"] .seg-thumb:not(.is-lg-spring-driven) {
-    transform: translateX(100%);
-  }
+  .seg-track.is-dragging .seg-thumb { transition: none; }
   #mobile-seg-track[data-glass-moving] #mobile-seg-thumb,
   #mobile-seg-track[data-glass-traveling] #mobile-seg-thumb {
     opacity: 0 !important;
@@ -1164,24 +1305,38 @@
   .seg-btn[aria-pressed="false"]:hover {
     color: var(--text);
   }
+  #mobile-seg-track[data-glass-moving] .seg-btn {
+    transition: none;
+  }
+  #mobile-seg-track[data-glass-traveling] .seg-btn[aria-pressed="true"] {
+    color: var(--muted);
+  }
   .view.is-entering {
     animation: lgSwapIn 220ms var(--ease-lg-liquid-unfold);
   }
 
-  /* Liquid Glass Header Dropdown Popovers (Rules & Leave/Replay) */
+  /* Liquid Glass Card Popovers (Rules & Leave/Replay) */
   #headerPopoverPortal .rules-popover {
-    width: min(300px, calc(100vw - 24px));
-    padding: 16px 14px 14px;
+    width: min(316px, calc(100vw - 24px));
+    padding: 20px 18px 18px;
+    border-radius: 28px;
     gap: 0;
     text-align: center;
   }
   #headerPopoverPortal .leave-popover {
-    min-width: 184px;
-    padding: 6px;
+    width: min(216px, calc(100vw - 24px));
+    padding: 8px;
+    border-radius: 28px;
+    gap: 0;
+  }
+  #leave-menu .leave-menu-items {
+    display: flex;
+    flex-direction: column;
     gap: 2px;
+    width: 100%;
   }
   #leave-menu .lg-dropdown-item {
-    border-radius: 999px;
+    border-radius: 18px;
     border: 1px solid transparent;
   }
   #leave-menu .lg-dropdown-item.is-danger {
@@ -1195,54 +1350,109 @@
       color: var(--lg-tint-rose-ink-armed);
     }
   }
+  .rules-header {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .rules-header-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 999px;
+    background: rgba(15, 93, 92, 0.10);
+    border: 1px solid rgba(15, 93, 92, 0.18);
+    color: #0B4A4A;
+  }
+  [data-theme="warm"] .rules-header-icon {
+    background: rgba(15, 93, 92, 0.11);
+    border-color: rgba(15, 93, 92, 0.20);
+    color: #0B4745;
+  }
+  .rules-header-icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+  }
   .rules-title {
     font-size: 16px;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: 0.015em;
+    line-height: 1.2;
     color: var(--text);
-    margin-bottom: 10px;
+    margin: 0;
   }
   .rules-body {
     white-space: pre-line;
-    line-height: 1.78;
+    line-height: 1.75;
     font-size: 13.5px;
+    letter-spacing: 0.005em;
     color: var(--text);
-    margin-bottom: 12px;
+    margin-bottom: 16px;
     text-align: left;
-    padding: 12px 14px;
-    background: var(--lg-trough-bg);
+    padding: 14px 16px;
+    background: rgba(255, 255, 255, 0.56);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    border: 1px solid var(--lg-trough-border);
-    box-shadow: var(--lg-trough-shadow);
+    border: 1px solid rgba(56, 68, 60, 0.09);
+    box-shadow:
+      inset 0 1.5px 3px rgba(48, 58, 52, 0.06),
+      inset 0 -0.5px 0 rgba(255, 255, 255, 0.90);
     border-radius: 18px;
   }
+  [data-theme="warm"] .rules-body {
+    background: rgba(255, 252, 246, 0.58);
+    border-color: rgba(96, 62, 24, 0.09);
+    box-shadow:
+      inset 0 1.5px 3px rgba(72, 46, 20, 0.065),
+      inset 0 -0.5px 0 rgba(255, 252, 246, 0.90);
+  }
   .rules-close {
-    width: 100%;
-    height: 44px;
-    border: 1px solid var(--lg-tint-green-border);
+    --action-height: 44px;
+    min-width: 148px;
     border-radius: 999px;
-    background: var(--lg-tint-green-bg);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-    color: var(--lg-tint-green-ink);
-    text-shadow: none;
-    box-shadow: var(--lg-tint-green-shadow);
-    font-size: 15px;
-    font-weight: 600;
-    letter-spacing: 0.015em;
-    cursor: pointer;
-    transition: background-color 120ms var(--ease-out), border-color 120ms var(--ease-out), box-shadow 100ms ease-out, transform 120ms ease-out;
   }
-  @media (hover: hover) and (pointer: fine) {
-    .rules-close:hover { background: var(--lg-tint-green-bg-hover); }
-  }
-  .rules-close:active, .rules-close[data-pressed="true"] {
-    box-shadow: var(--lg-tint-green-shadow-active);
-    background: var(--lg-tint-green-bg);
-  }
-
   .hidden { display: none !important; }
+  .watch-hint[hidden], .notice[hidden], .game-notice[hidden], #game-notice[hidden] { display: none; }
+
+  /* Unified surfaces: Level 1 frosted planes, Level -1 carved troughs. */
+  .app, .action-card, .lobby-board, .watch, .marks, .history {
+    background: var(--lg-plane-bg, color-mix(in srgb, var(--surface-elevated, #fff) 72%, transparent));
+    border: 1px solid var(--lg-plane-border, var(--border, rgba(0, 0, 0, 0.08)));
+    box-shadow: var(--lg-plane-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 10px 30px rgba(0, 0, 0, 0.08));
+    -webkit-backdrop-filter: var(--lg-plane-blur, blur(22px) saturate(1.5));
+    backdrop-filter: var(--lg-plane-blur, blur(22px) saturate(1.5));
+  }
+  .app { border-radius: 32px; }
+  .action-card, .lobby-board, .watch { border-radius: 26px; }
+  .marks, .history { border-radius: 24px; }
+
+  .header .row, .name-row, .target-input, .box, .mark, #mobile-seg-track, .watch-scroll, .rules-body {
+    background: var(--lg-trough-bg, color-mix(in srgb, var(--surface, #fff) 55%, rgba(0, 0, 0, 0.05)));
+    border: 1px solid var(--lg-trough-border, var(--border, rgba(0, 0, 0, 0.08)));
+    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(0, 0, 0, 0.10), 0 1px 0 rgba(255, 255, 255, 0.7));
+  }
+  .name-row:focus-within, .target-input:focus, .target-input:focus-visible {
+    box-shadow: var(--lg-trough-focus, inset 0 2px 5px rgba(0, 0, 0, 0.10), 0 0 0 3px rgba(0, 113, 227, 0.28));
+  }
+  .box.filled {
+    background: var(--lg-plane-bg, color-mix(in srgb, var(--surface-elevated, #fff) 82%, transparent));
+    box-shadow: var(--lg-plane-shadow, inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 4px 12px rgba(0, 0, 0, 0.12));
+  }
+  .box.active {
+    border-color: var(--lg-tint-blue-ink, #0a63d6);
+    box-shadow: var(--lg-trough-focus, inset 0 2px 5px rgba(0, 0, 0, 0.08), 0 0 0 2px var(--lg-tint-blue-ink, #0a63d6));
+  }
+  .lobby-count, .result-pill, .lobby-board .rank-pill {
+    background: var(--lg-quiet-bg, color-mix(in srgb, var(--surface, #fff) 60%, transparent));
+    border: 1px solid var(--lg-quiet-border, var(--border, rgba(0, 0, 0, 0.08)));
+  }
+  .result-pill.win { background: var(--lg-tint-green-solid, rgba(52, 199, 89, 0.18)); border-color: var(--lg-tint-green-ink, #1a7f37); }
+  .result-pill.zero { background: var(--lg-tint-amber-solid, rgba(255, 159, 10, 0.18)); border-color: var(--lg-tint-amber-ink, #b25e00); }
 
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     .app {
@@ -1250,22 +1460,26 @@
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
-    .action-card, .watch, .lobby-board, .history, .marks {
+    .title {
+      background: none;
+      color: var(--text);
+    }
+    .action-card, .watch, .lobby-board, .history, .marks, .rules-body {
       background: var(--surface-elevated);
       border-color: var(--border-strong);
       box-shadow: none;
     }
-    .start, .lobby-btn.ready, .lobby-btn.join, .lobby-btn.done, .key.send, .rules-close, .mark.maybe, .watch-player.won, .result-pill.win, #keypad-view .notice[data-kind="win"] {
+    .mark.maybe, .result-pill.win {
       background: var(--lg-tint-green-solid);
       border-color: var(--lg-tint-green-ink);
       color: var(--lg-tint-green-ink);
     }
-    .name-save, .box.active, .watch-player.selected, #keypad-view .notice {
+    .box.active {
       background: var(--lg-tint-blue-solid);
       border-color: var(--lg-tint-blue-ink);
       color: var(--lg-tint-blue-ink);
     }
-    .watch-player.playing, #keypad-view .notice[data-kind="warn"], #keypad-view .notice[data-kind="zero"] {
+    .result-pill.zero {
       background: var(--lg-tint-amber-solid);
       border-color: var(--lg-tint-amber-ink);
       color: var(--lg-tint-amber-ink);
@@ -1277,8 +1491,9 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    .boxes.is-win-pulse, .box.active::after, .mark.maybe::after, .mark.not, .view.is-entering, #lobby-view .watch.picked .watch-scroll { animation: none; }
-    .playing-track, .lang-btn, .theme-btn, .icon-btn, .target-input, .name-row, .name-save, .start, .watch-player, .box, .mark, .key, .rules-close, .seg-thumb, .seg-btn, tbody tr { transition: none; }
+    .boxes.is-win-pulse, .box.active::after, .mark.maybe::after, .mark.not, .view.is-entering, #lobby-view .watch.picked .watch-scroll,
+    .guess-result-item.is-entering, .guess-result-item.is-entering-delayed, .guess-result-item.is-exiting { animation: none; filter: none; transform: none; }
+    .playing-track, .lang-btn, .theme-btn, .icon-btn, .target-input, .name-row, .name-badge-icon, .name-input, .name-clear-btn, .name-hint, .start, .watch-player, .box, .mark, .key, .rules-close, .seg-thumb, .seg-btn, tbody tr { transition: none; }
   }
   @media (max-width: 480px) {
     .app {
@@ -1289,81 +1504,213 @@
       box-shadow: none;
       padding: 12px;
     }
+    .action-card { padding: 18px 16px; }
     .icon-btn { min-width: 44px; min-height: 44px; }
-    .lobby-board { padding: 12px; }
+    .lobby-board { padding: 14px 12px; }
     .lobby-board td { padding: 7px 4px; }
-    .lobby-board td:first-child { width: 24px; padding-left: 8px; }
-    .lobby-board td:nth-child(2) { max-width: 88px; }
+    .lobby-board td:first-child { width: 30px; padding-left: 4px; }
+    .lobby-board td:nth-child(2) { max-width: 92px; }
     .lobby-board td:nth-child(n+3) { font-size: 10.5px; padding-right: 4px; }
     .lobby-board td:last-child { padding-right: 8px; }
   }
-  @media (max-width: 899px) {
-    .app.playing .playing-viewport {
-      flex: 1;
-      min-height: 0;
-      width: 100%;
-      overflow: hidden;
-      display: flex;
-    }
-    .app.playing .playing-track {
-      display: flex;
-      width: 200%;
-      height: 100%;
-      flex-shrink: 0;
-      will-change: transform;
-      transform: translate3d(0%, 0, 0);
-      transition: transform 340ms var(--ease-lg-liquid-unfold);
-    }
-    .app.playing .playing-track[data-view="keypad"] {
-      transform: translate3d(-50%, 0, 0);
-    }
-    .app.playing .playing-track.is-dragging {
-      transition: none;
-    }
-    .app.playing #note-view,
-    .app.playing #keypad-view {
-      display: flex !important;
-      flex: 0 0 50%;
-      width: 50%;
-      min-width: 0;
-      min-height: 0;
-      padding: 0 2px;
-    }
-  }
   @media (min-width: 900px) {
     .app.playing {
-      width: min(920px, 96vw);
-      display: grid;
-      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-      gap: 0;
+      width: 520px;
       padding: 24px 28px;
     }
-    .app.playing .playing-viewport,
-    .app.playing .playing-track {
-      display: contents;
-      transform: none !important;
-    }
-    .app.playing #note-view,
-    .app.playing #keypad-view {
-      display: flex !important;
-      min-height: 0;
-      width: auto;
-      flex: auto;
-    }
-    .app.playing #note-view {
-      padding-right: 28px;
-      border-right: 1px solid var(--line);
-    }
-    .app.playing #keypad-view {
-      padding-left: 28px;
-      justify-content: center;
-    }
-    .app.playing .switch-view,
-    .app.playing #keypad-view .header,
-    .app.playing #keypad-view .boxes { display: none; }
-    .app.playing #keypad-view .notice { margin: 20px 0 28px; }
-    .app.playing #keypad-view .keys { margin-top: 0; }
-    .app.watching.playing #keypad-view .notice { margin: 0 0 8px; }
+  }
+  .enter-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms var(--ease-out, ease-out);
+  }
+  .enter-loader[hidden] { display: none; }
+  .enter-loader.is-open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .enter-loader.is-closing {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .enter-loader-backdrop {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--lg-canvas-bg, #F2F4F2);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+  }
+  .enter-loader-orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(64px);
+    opacity: 0.78;
+    will-change: transform;
+    pointer-events: none;
+  }
+  .enter-loader-orb.orb-a {
+    width: 340px;
+    height: 340px;
+    top: calc(50% - 210px);
+    left: calc(50% - 230px);
+    background: radial-gradient(circle, rgba(214, 198, 244, 0.92) 0%, rgba(214, 198, 244, 0) 72%);
+    animation: enterOrbDriftA 6.4s ease-in-out infinite alternate;
+  }
+  .enter-loader-orb.orb-b {
+    width: 360px;
+    height: 360px;
+    top: calc(50% - 110px);
+    left: calc(50% - 60px);
+    background: radial-gradient(circle, rgba(176, 224, 186, 0.88) 0%, rgba(176, 224, 186, 0) 72%);
+    animation: enterOrbDriftB 7.2s ease-in-out infinite alternate;
+  }
+  .enter-loader-orb.orb-c {
+    width: 300px;
+    height: 300px;
+    top: calc(50% - 40px);
+    left: calc(50% - 210px);
+    background: radial-gradient(circle, rgba(182, 214, 246, 0.82) 0%, rgba(182, 214, 246, 0) 72%);
+    animation: enterOrbDriftC 8s ease-in-out infinite alternate;
+  }
+  [data-theme="warm"] .enter-loader-orb.orb-a {
+    background: radial-gradient(circle, rgba(238, 206, 152, 0.88) 0%, rgba(238, 206, 152, 0) 72%);
+  }
+  [data-theme="warm"] .enter-loader-orb.orb-b {
+    background: radial-gradient(circle, rgba(240, 194, 162, 0.80) 0%, rgba(240, 194, 162, 0) 72%);
+  }
+  [data-theme="warm"] .enter-loader-orb.orb-c {
+    background: radial-gradient(circle, rgba(252, 240, 214, 0.90) 0%, rgba(252, 240, 214, 0) 72%);
+  }
+  @keyframes enterOrbDriftA {
+    0% { transform: translate3d(-18px, -12px, 0) scale(1); }
+    100% { transform: translate3d(52px, 34px, 0) scale(1.12); }
+  }
+  @keyframes enterOrbDriftB {
+    0% { transform: translate3d(26px, 14px, 0) scale(1.06); }
+    100% { transform: translate3d(-54px, -28px, 0) scale(0.95); }
+  }
+  @keyframes enterOrbDriftC {
+    0% { transform: translate3d(-10px, 28px, 0) scale(0.96); }
+    100% { transform: translate3d(44px, -36px, 0) scale(1.08); }
+  }
+  .enter-loader-card {
+    position: relative;
+    z-index: 1;
+    width: min(86vw, 296px);
+    padding: 30px 28px 26px;
+    border-radius: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    text-align: center;
+    background: var(--lg-plane-bg, rgba(255, 255, 255, 0.78));
+    border: 1px solid var(--lg-plane-border, rgba(255, 255, 255, 0.9));
+    box-shadow: var(--lg-plane-shadow, 0 16.5px 36px rgba(0, 0, 0, 0.08), 0 26.4px 55.9px rgba(0, 0, 0, 0.08));
+    transform: scale(0.94) translateY(8px);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .enter-loader-card[data-glass-ready] {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .enter-loader.is-open .enter-loader-card {
+    transform: scale(1) translateY(0);
+    transition: transform 420ms var(--ease-lg-liquid-unfold, cubic-bezier(0.22, 1, 0.36, 1));
+  }
+  .enter-loader.is-closing .enter-loader-card {
+    transform: scale(1.03);
+    transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .enter-loader-card > :not(canvas):not([data-glass-card-shadow]) {
+    position: relative;
+    z-index: 1;
+  }
+  .enter-loader-visual {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+  }
+  .enter-loader-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--lg-trough-border, rgba(56, 68, 60, 0.12));
+    background: var(--lg-quiet-bg, rgba(56, 68, 60, 0.04));
+    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(15, 23, 42, 0.075), inset 0 -1px 0 rgba(255, 255, 255, 0.88));
+    animation: enterLoaderOrbit 1.45s cubic-bezier(0.45, 0.12, 0.55, 0.88) infinite;
+  }
+  .enter-loader-droplet {
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #9FD9AA 42%, var(--lg-tint-green-ink, #0E351A) 100%);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.86), 0 3px 10px rgba(46, 118, 66, 0.44);
+  }
+  @keyframes enterLoaderOrbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  .enter-loader-mark {
+    display: block;
+    animation: enterLoaderBreathe 1.9s ease-in-out infinite;
+  }
+  @keyframes enterLoaderBreathe {
+    0%, 100% { transform: scale(1); opacity: 0.96; }
+    50% { transform: scale(1.06); opacity: 1; }
+  }
+  .enter-loader-title {
+    font: 700 16px/1.3 var(--font);
+    letter-spacing: 0.015em;
+    color: var(--text);
+  }
+  .enter-loader-track {
+    width: 100%;
+    height: 9px;
+    border-radius: 999px;
+    padding: 1.5px;
+    background: var(--lg-trough-bg, rgba(56, 68, 60, 0.07));
+    border: 1px solid var(--lg-trough-border, rgba(56, 68, 60, 0.1));
+    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(15, 23, 42, 0.075), inset 0 -1px 0 rgba(255, 255, 255, 0.88));
+    overflow: hidden;
+  }
+  .enter-loader-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    transform-origin: left center;
+    transform: scaleX(0);
+    background: linear-gradient(90deg, rgba(114, 168, 124, 0.72) 0%, rgba(72, 142, 92, 0.92) 60%, rgba(162, 214, 170, 0.96) 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    will-change: transform;
+  }
+  [data-theme="warm"] .enter-loader-fill {
+    background: linear-gradient(90deg, rgba(168, 144, 96, 0.78) 0%, rgba(126, 152, 108, 0.90) 58%, rgba(196, 214, 168, 0.96) 100%);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .enter-loader,
+    .enter-loader.is-closing,
+    .enter-loader-card,
+    .enter-loader.is-open .enter-loader-card,
+    .enter-loader.is-closing .enter-loader-card { transition: none; transform: none; }
+    .enter-loader-orb,
+    .enter-loader-ring,
+    .enter-loader-mark { animation: none; }
   }
 </style>
 __SHARED__
@@ -1381,7 +1728,7 @@ __SHARED__
       </div>
     </div>
     <div class="hero">
-      <svg class="brand-mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="42" height="42" aria-hidden="true">
         <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
         <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
         <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
@@ -1396,8 +1743,8 @@ __SHARED__
     <div class="action-card">
       <div class="connect-label" data-i18n="connect_target"></div>
       <input class="target-input" id="target" autocomplete="off" spellcheck="false">
-      <button type="button" class="start lg-tactile" data-connect data-i18n="connect"></button>
-      <div class="notice" data-label="notice"></div>
+      <button type="button" class="start lg-glass-btn lg-tone-cobalt" data-connect data-i18n="connect"></button>
+      <div class="notice" data-label="notice" role="status"></div>
     </div>
   </div>
 
@@ -1413,7 +1760,7 @@ __SHARED__
       </div>
     </div>
     <div class="hero">
-      <svg class="brand-mark" viewBox="0 0 40 40" width="36" height="36" aria-hidden="true">
+      <svg class="brand-mark" viewBox="0 0 40 40" width="42" height="42" aria-hidden="true">
         <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
         <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
         <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
@@ -1425,18 +1772,29 @@ __SHARED__
       </svg>
       <div class="title">1A2B</div>
     </div>
-    <div class="server" data-label="server"></div>
     <div class="action-card">
       <div class="lobby-count" data-label="lobby"></div>
-      <div class="name-row">
-        <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
-        <button type="button" class="name-save lg-tactile" data-save-name data-i18n="save"></button>
+      <div class="name-field">
+        <div class="name-row" id="name-row">
+          <span class="name-badge-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8.5" r="3.75"/>
+              <path d="M5 19.5c1.6-3.2 4.1-4.75 7-4.75s5.4 1.55 7 4.75"/>
+            </svg>
+          </span>
+          <input class="name-input" id="name" maxlength="__NAME_MAX__" data-i18n-placeholder="name_placeholder" autocomplete="off" spellcheck="false">
+          <button type="button" class="name-clear-btn" id="name-clear-btn" data-no-glass tabindex="-1" aria-label="Clear name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
       </div>
-      <div class="name-hint" id="name-hint" data-i18n="name_hint"></div>
-      <button type="button" class="start lobby-btn lg-tactile" id="lobby-btn" data-cmd="j">
-        <span class="icon icon-enter">__ICON_log-in__</span><span class="icon icon-play">__ICON_play__</span><span class="label" id="lobby-text"></span>
+      <button type="button" class="start lobby-btn lg-glass-btn lg-tone-emerald" id="lobby-btn" data-cmd="j">
+        <span id="lobby-text"></span>
       </button>
-      <div class="notice" data-label="notice"></div>
+      <div class="notice" id="lobby-notice" role="status"></div>
     </div>
     <div class="watch">
       <div class="watch-hint"></div>
@@ -1454,80 +1812,109 @@ __SHARED__
     </div>
   </div>
 
-  <div class="playing-viewport" id="playing-viewport">
-    <div class="playing-track" id="playing-track" data-view="note">
-      <div id="note-view" class="view hidden">
-        <div class="header">
-          <div class="title-row">
-            <div class="player" data-label="number"></div>
-            <div class="title-actions">
-              <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-              <button type="button" class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
-            </div>
-          </div>
-          <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
-        </div>
-        <div class="boxes"></div>
-        <div class="marks" id="marks"></div>
-        <div class="marks-hint" data-i18n="marks_hint"></div>
-        <div class="history">
-          <table>
-            <thead><tr><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
-            <tbody id="history"></tbody>
-          </table>
+  <div class="view game" id="game-view">
+    <div class="header">
+      <div class="title-row">
+        <div class="player" data-label="number"></div>
+        <div class="title-actions">
+          <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
+          <button type="button" class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
         </div>
       </div>
+      <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
+    </div>
 
-      <div id="keypad-view" class="view hidden">
-        <div class="header">
-          <div class="title-row">
-            <div class="player" data-label="number"></div>
-            <div class="title-actions">
-              <button type="button" class="icon-btn help" data-rules="open" data-i18n-title="rules_title">__ICON_circle-help__</button>
-              <button type="button" class="icon-btn quit" data-cmd="x" data-i18n-title="leave_round" aria-haspopup="menu" aria-expanded="false">__ICON_x__</button>
+    <div class="playing-viewport" id="playing-viewport">
+      <div class="playing-track" id="playing-track" data-view="keypad">
+        <div id="keypad-view" class="view">
+          <div class="keys">
+            <button type="button" class="key lg-tactile" data-digit="1" data-glass-pull="false">1</button><button type="button" class="key lg-tactile" data-digit="2" data-glass-pull="false">2</button><button type="button" class="key lg-tactile" data-digit="3" data-glass-pull="false">3</button>
+            <button type="button" class="key lg-tactile" data-digit="4" data-glass-pull="false">4</button><button type="button" class="key lg-tactile" data-digit="5" data-glass-pull="false">5</button><button type="button" class="key lg-tactile" data-digit="6" data-glass-pull="false">6</button>
+            <button type="button" class="key lg-tactile" data-digit="7" data-glass-pull="false">7</button><button type="button" class="key lg-tactile" data-digit="8" data-glass-pull="false">8</button><button type="button" class="key lg-tactile" data-digit="9" data-glass-pull="false">9</button>
+            <button type="button" class="key lg-tactile" data-digit="0" data-glass-pull="false">0</button>
+            <button type="button" class="key send lg-glass-btn lg-tone-emerald" data-submit data-i18n="submit" data-i18n-title="submit"></button>
+          </div>
+          <div class="watch">
+            <div class="watch-hint"></div>
+            <div class="watch-players"></div>
+            <div class="watch-scroll">
+              <table>
+                <thead><tr><th>#</th><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
+                <tbody class="watch-history"></tbody>
+              </table>
             </div>
           </div>
-          <div class="row"><span data-label="first"></span><span class="timer" data-timer></span><span data-label="winners"></span></div>
         </div>
-        <div class="boxes"></div>
-        <div class="notice" data-label="notice"></div>
-        <div class="keys">
-          <button type="button" class="key lg-tactile" data-digit="1">1</button><button type="button" class="key lg-tactile" data-digit="2">2</button><button type="button" class="key lg-tactile" data-digit="3">3</button>
-          <button type="button" class="key lg-tactile" data-digit="4">4</button><button type="button" class="key lg-tactile" data-digit="5">5</button><button type="button" class="key lg-tactile" data-digit="6">6</button>
-          <button type="button" class="key lg-tactile" data-digit="7">7</button><button type="button" class="key lg-tactile" data-digit="8">8</button><button type="button" class="key lg-tactile" data-digit="9">9</button>
-          <button type="button" class="key lg-tactile" data-digit="0">0</button>
-          <button type="button" class="key send lg-tactile" data-submit data-i18n-title="submit">__ICON_send__</button>
-        </div>
-        <div class="watch">
-          <div class="watch-hint"></div>
-          <div class="watch-players"></div>
-          <div class="watch-scroll">
+
+        <div id="note-view" class="view" inert>
+          <div class="marks" id="marks"></div>
+          <div class="history">
             <table>
-              <thead><tr><th>#</th><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
-              <tbody class="watch-history"></tbody>
+              <thead><tr><th data-i18n="col_guess"></th><th data-i18n="col_result"></th></tr></thead>
+              <tbody id="history"></tbody>
             </table>
           </div>
         </div>
       </div>
     </div>
-  </div>
 
-  <div class="bar switch-view">
-    <div class="seg-track" id="mobile-seg-track" data-active="note">
-      <div class="seg-thumb" id="mobile-seg-thumb" aria-hidden="true"></div>
-      <button type="button" class="seg-btn" data-view="note" aria-pressed="true">__ICON_notebook-text__<span data-i18n="tab_note"></span></button>
-      <button type="button" class="seg-btn" data-view="keypad" aria-pressed="false">__ICON_keyboard__<span data-i18n="tab_keypad"></span></button>
+    <div class="game-footer">
+      <div class="notice game-feedback">
+        <div class="guess-result" id="guess-result" role="status" hidden></div>
+        <div class="game-notice" id="game-notice" role="status"></div>
+      </div>
+      <div class="boxes" id="guess-slots" role="group" data-i18n-title="col_guess"></div>
+      <div class="switch-view">
+        <div class="seg-track" id="mobile-seg-track" data-active="keypad" data-no-glass>
+          <div class="seg-thumb" id="mobile-seg-thumb" aria-hidden="true"></div>
+          <button type="button" class="seg-btn" data-view="keypad" data-no-glass aria-controls="keypad-view" aria-pressed="true">__ICON_keyboard__<span data-i18n="tab_keypad"></span></button>
+          <button type="button" class="seg-btn" data-view="note" data-no-glass aria-controls="note-view" aria-pressed="false">__ICON_notebook-text__<span data-i18n="tab_note"></span></button>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 <div id="headerPopoverPortal">
-  <button type="button" class="lg-popover-backdrop" id="popover-backdrop" data-close-popovers="1" tabindex="-1" aria-hidden="true"></button>
-  <div id="rules" class="rb-header-popover rules-popover" data-lg-select-panel="1" data-lg-select-state="closed" role="dialog" aria-modal="true" aria-labelledby="rules-title">
-    <div class="rules-title" id="rules-title" data-i18n="rules_title" style="--glass-i: 0"></div>
+  <button type="button" class="lg-popover-backdrop" id="popover-backdrop" data-close-popovers="1" data-no-glass tabindex="-1" aria-hidden="true"></button>
+  <div id="rules" class="rb-header-popover rules-popover" data-glass-card="" data-lg-select-panel="1" data-lg-select-state="closed" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="rules-header" style="--glass-i: 0">
+      <span class="rules-header-icon" aria-hidden="true">__ICON_circle-help__</span>
+      <div class="rules-title" id="rules-title" data-i18n="rules_title"></div>
+    </div>
     <div class="rules-body" id="rules-body" style="--glass-i: 1"></div>
-    <button type="button" class="rules-close lg-tactile" data-rules="close" data-i18n="rules_close" style="--glass-i: 2"></button>
+    <button type="button" class="rules-close lg-glass-btn lg-tone-teal" data-rules="close" data-i18n="rules_close" style="--glass-i: 2"></button>
   </div>
-  <div id="leave-menu" class="rb-header-popover leave-popover" data-lg-select-panel="1" data-lg-select-state="closed" role="menu"></div>
+  <div id="leave-menu" class="rb-header-popover leave-popover" data-glass-card="" data-lg-select-panel="1" data-lg-select-state="closed" role="menu">
+    <div class="leave-menu-items" id="leave-menu-items"></div>
+  </div>
+</div>
+<div class="enter-loader" id="enter-loader" hidden aria-live="polite" aria-busy="true">
+  <div class="enter-loader-backdrop" aria-hidden="true">
+    <span class="enter-loader-orb orb-a"></span>
+    <span class="enter-loader-orb orb-b"></span>
+    <span class="enter-loader-orb orb-c"></span>
+  </div>
+  <div class="enter-loader-card" id="enter-loader-card" data-glass-card>
+    <div class="enter-loader-visual" aria-hidden="true">
+      <div class="enter-loader-ring">
+        <span class="enter-loader-droplet"></span>
+      </div>
+      <svg class="enter-loader-mark" viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
+        <rect x="1.5" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--player)"/>
+        <circle cx="9.75" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="22" y="1.5" width="16.5" height="16.5" rx="4.5" fill="var(--maybe-ink)"/>
+        <circle cx="30.25" cy="9.75" r="2.75" fill="var(--surface)"/>
+        <rect x="1.5" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--surface)" stroke="var(--line)" stroke-width="1.5"/>
+        <circle cx="9.75" cy="30.25" r="2.75" fill="var(--text)"/>
+        <rect x="22" y="22" width="16.5" height="16.5" rx="4.5" fill="var(--text)"/>
+        <circle cx="30.25" cy="30.25" r="2.75" fill="var(--surface)"/>
+      </svg>
+    </div>
+    <div class="enter-loader-title" id="enter-loader-title" data-i18n="entering_room"></div>
+    <div class="enter-loader-track" aria-hidden="true">
+      <div class="enter-loader-fill" id="enter-loader-fill"></div>
+    </div>
+  </div>
 </div>
 <script>
   applyLang();
@@ -1535,8 +1922,7 @@ __SHARED__
   const MARK_NONE = 0, MARK_MAYBE = 1, MARK_NOT = 2;
   let state = { length: 4, round: 0, history: [], online: false, playing: false, on: false, labels: {} };
   let typed = newSlots(4);
-  let lastTypedSnapshot = typed.slice();
-  let view = "note";
+  let view = "keypad";
   let lastView = "";
   let rulesOpen = false;
   let leaveMenuOpen = false;
@@ -1553,9 +1939,32 @@ __SHARED__
   let lastWatchNumber = 0;
   let lastWatchHistoryKeys = new Set();
   let watchHistoryPrimed = false;
+  let lastDisplayedResultKey = "";
+  let guessResultHideTimer = 0;
   let winPulseTimer = 0;
+  const guessSlots = document.getElementById("guess-slots");
+  const gameNotice = document.getElementById("game-notice");
+  const lobbyNotice = document.getElementById("lobby-notice");
+  const guessResult = document.getElementById("guess-result");
+  const nameRow = document.getElementById("name-row");
+  const nameInput = document.getElementById("name");
+  const nameClearBtn = document.getElementById("name-clear-btn");
+  const NAME_MAX = __NAME_MAX__;
+  const NAME_ERROR_KINDS = new Set(["name_taken", "name_too_long", "name_invalid", "name_reserved", "name_locked"]);
+  let nameStateTimer = 0;
+  let nameError = false;
+  let enteringGame = false;
+  let sweepHoldingView = false;
+  let enteringSafetyTimer = 0;
+  let lobbySweepWarmed = false;
+  let lastLobbyLabelKey = "";
+  const playingViewport = document.getElementById("playing-viewport");
+  const playingTrack = document.getElementById("playing-track");
+  const segmentTrack = document.getElementById("mobile-seg-track");
+  const segmentButtons = [...segmentTrack.querySelectorAll(".seg-btn")];
+  const [leftView, rightView] = segmentButtons.map((button) => button.dataset.view);
 
-  const SUCCESS_KINDS = new Set(["named", "ready", "reconnected", "resumed", "start", "joined"]);
+  const SUCCESS_KINDS = new Set(["named", "name_cleared", "ready", "reconnected", "resumed", "start", "joined"]);
   const WARNING_KINDS = new Set([
     "too_fast", "time_warning", "reconnecting", "unready", "forfeit",
     "cannot_watch", "busy", "round_timeout", "round_end", "round_stopped"
@@ -1567,70 +1976,48 @@ __SHARED__
 
   function triggerWinPulse() {
     clearTimeout(winPulseTimer);
-    document.querySelectorAll(".boxes").forEach((container) => {
-      container.classList.remove("is-win-pulse");
-      void container.offsetWidth;
-      container.classList.add("is-win-pulse");
-    });
-    winPulseTimer = setTimeout(() => {
-      document.querySelectorAll(".boxes").forEach((container) => container.classList.remove("is-win-pulse"));
-    }, 900);
+    guessSlots.classList.remove("is-win-pulse");
+    void guessSlots.offsetWidth;
+    guessSlots.classList.add("is-win-pulse");
+    winPulseTimer = setTimeout(() => guessSlots.classList.remove("is-win-pulse"), 900);
   }
 
-  function formatIslandText(raw) {
-    return String(raw || "").replace(/\s*\n\s*/g, " · ").trim();
-  }
-
-  function handleNoticeFeedback(nextState, nextLabels) {
-    const noticeId = Number(nextState.notice_id) || 0;
-    if (lastNoticeId === null) {
-      lastNoticeId = noticeId;
-      return;
-    }
-    if (!noticeId || noticeId === lastNoticeId) return;
-    lastNoticeId = noticeId;
-
-    const kind = nextState.notice_kind || "";
-    const text = formatIslandText(nextLabels && nextLabels.notice);
-    if (!text) return;
-
-    const winResult = nextState.length + "A0B";
-    const infoResult = nextState.notice_info && nextState.notice_info.result ? String(nextState.notice_info.result) : "";
-    const islandKey = "notice-" + noticeId;
-
-    if (kind === "win" || (kind === "result" && (infoResult === winResult || text.includes(winResult)))) {
-      showIsland("success", text, { celebrate: true, durationMs: 3600, key: islandKey });
-      triggerHaptic("success");
-      triggerWinPulse();
-      return;
-    }
+  function noticeTone() {
+    const kind = state.notice_kind;
+    if (kind === "win" || SUCCESS_KINDS.has(kind)) return "success";
     if (kind === "result") {
-      const resultMatch = text.match(/(\d+A\d+B)/);
-      const token = infoResult || (resultMatch ? resultMatch[1] : "");
-      const noticeEl = document.querySelector("#keypad-view .notice");
-      if (token === "0A0B") {
-        showIsland("warning", text, { key: islandKey });
-        if (noticeEl) shake(noticeEl);
-        triggerHaptic("warning");
-      } else if (/^\d+A\d+B$/.test(token)) {
-        showIsland("info", text, { key: islandKey });
-        if (noticeEl) animateRoll(noticeEl, -1);
-        triggerHaptic("selection");
-      } else {
-        showIsland("error", text, { key: islandKey });
-        triggerHaptic("error");
-      }
+      const token = state.notice_info?.result || state.labels.notice?.match(/\d+A\d+B/)?.[0];
+      if (token === state.length + "A0B") return "success";
+      if (token === "0A0B") return "warning";
+      return token ? "selection" : "error";
+    }
+    if (WARNING_KINDS.has(kind)) return "warning";
+    if (ERROR_KINDS.has(kind)) return "error";
+    return "";
+  }
+
+  function handleNoticeFeedback() {
+    const noticeId = Number(state.notice_id) || 0;
+    const isNew = lastNoticeId !== null && noticeId && noticeId !== lastNoticeId;
+    lastNoticeId = noticeId;
+    if (!isNew || !state.labels.notice) return;
+    const kind = state.notice_kind;
+    if (kind === "named" || kind === "name_cleared") {
+      triggerHaptic("success");
       return;
     }
-    if (SUCCESS_KINDS.has(kind)) {
-      showIsland("success", text, { key: islandKey });
-      triggerHaptic("success");
-    } else if (WARNING_KINDS.has(kind)) {
-      showIsland("warning", text, { key: islandKey });
-      triggerHaptic("warning");
-    } else if (ERROR_KINDS.has(kind)) {
-      showIsland("error", text, { key: islandKey });
+    if (NAME_ERROR_KINDS.has(kind)) {
+      if (nameRow) shake(nameRow);
+      showIsland("error", state.labels.notice, { key: "name" });
       triggerHaptic("error");
+      return;
+    }
+    const tone = noticeTone();
+    if (tone) triggerHaptic(tone);
+    if (kind === "win" || (kind === "result" && tone === "success")) {
+      triggerWinPulse();
+    } else if (kind === "result" && !guessResult.hidden) {
+      if (tone === "warning") shake(guessResult);
     }
   }
 
@@ -1642,7 +2029,7 @@ __SHARED__
     return fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   }
 
-  // Default fallback dropdown bridge; enhanced by glass-popup.js module when loaded.
+  // Default fallback dropdown bridge; enhanced by glass-card.js module when loaded.
   window.__openGlassDropdown = (menuEl, _originEl, items, _onClosed) => {
     if (!menuEl) return;
     if (Array.isArray(items)) {
@@ -1743,9 +2130,9 @@ __SHARED__
       rulesOpen = true;
       document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
       syncPopoverBackdrop();
-      positionHeaderPopover(dialog, anchor, Math.min(300, window.innerWidth - 24));
+      positionHeaderPopover(dialog, anchor, Math.min(316, window.innerWidth - 24));
       const items = [
-        document.getElementById("rules-title"),
+        dialog.querySelector(".rules-header"),
         document.getElementById("rules-body"),
         dialog.querySelector(".rules-close")
       ].filter(Boolean);
@@ -1775,18 +2162,19 @@ __SHARED__
       if (anchor) anchor.setAttribute("aria-expanded", "true");
       leaveMenuOpen = true;
       leaveMenuPlaying = Boolean(state.playing);
-      const items = leaveMenuPlaying
-        ? [
-            buildLeaveMenuItem("replay", "replay_round", "rotate-ccw", false, 0),
-            buildLeaveMenuItem("quit", "quit_server", "log-out", true, 1)
-          ]
-        : [
-            buildLeaveMenuItem("cancel", "cancel_action", "x", false, 0),
-            buildLeaveMenuItem("quit", "leave_server", "log-out", true, 1)
-          ];
-      menu.replaceChildren(...items);
+      const neutralItem = leaveMenuPlaying
+        ? buildLeaveMenuItem("replay", "replay_round", "rotate-ccw", false, 0)
+        : buildLeaveMenuItem("cancel", "cancel_action", "x", false, 0);
+      const dangerItem = leaveMenuPlaying
+        ? buildLeaveMenuItem("quit", "quit_server", "log-out", true, 1)
+        : buildLeaveMenuItem("quit", "leave_server", "log-out", true, 1);
+      const divider = element("div", "lg-dropdown-divider");
+      divider.setAttribute("role", "separator");
+      const items = [neutralItem, dangerItem];
+      const itemsWrap = document.getElementById("leave-menu-items");
+      if (itemsWrap) itemsWrap.replaceChildren(neutralItem, divider, dangerItem);
       syncPopoverBackdrop();
-      positionHeaderPopover(menu, anchor, 184);
+      positionHeaderPopover(menu, anchor, Math.min(216, window.innerWidth - 24));
       triggerHaptic("warning");
       window.__openGlassDropdown(menu, anchor, items);
       return;
@@ -1807,7 +2195,6 @@ __SHARED__
     setLeaveMenu(false);
     if (action === "replay") {
       typed = newSlots(state.length);
-      lastTypedSnapshot = typed.slice();
       marks = newMarks(state.length);
       lastHistoryKeys = new Set();
       historyPrimed = false;
@@ -1844,13 +2231,7 @@ __SHARED__
   }
 
   function shakeDuplicateBoxes() {
-    const dups = duplicatePositions(typed);
-    document.querySelectorAll(".boxes").forEach((container) => {
-      dups.forEach((index) => {
-        const box = container.children[index];
-        if (box) shake(box);
-      });
-    });
+    duplicatePositions(typed).forEach((index) => shake(guessSlots.children[index]));
   }
 
   // 填滿或有重複時 再按數字就清空重來
@@ -1865,10 +2246,7 @@ __SHARED__
       shakeDuplicateBoxes();
       triggerHaptic("error");
     } else {
-      document.querySelectorAll(".boxes").forEach((container) => {
-        const box = container.children[slotIndex];
-        if (box) animatePop(box, 1.09);
-      });
+      animatePop(guessSlots.children[slotIndex], 1.09);
       triggerHaptic("selection");
     }
   }
@@ -1895,8 +2273,7 @@ __SHARED__
     if (duplicatePositions(typed).size) {
       shakeDuplicateBoxes();
       triggerHaptic("error");
-      const dupMsg = lang === "zh" ? "數字不能重複" : "Digits must be unique";
-      showIsland("error", dupMsg, { key: "dup-submit" });
+      shake(gameNotice);
       return;
     }
     send(typed.join(""));
@@ -1926,10 +2303,10 @@ __SHARED__
   }
 
   function switchView(next) {
-    if (next === view) return;
+    if (!state.playing || next === view) return;
     view = next;
     triggerHaptic("selection");
-    render();
+    renderDrawer();
   }
 
   function syncChildren(container, count, make) {
@@ -1944,10 +2321,11 @@ __SHARED__
     return node;
   }
 
-  function renderBoxes(container) {
+  function renderBoxes() {
     const duplicates = duplicatePositions(typed);
     const nextEmpty = typed.indexOf("");
-    syncChildren(container, state.length, () => {
+    guessSlots.style.setProperty("--slot-count", state.length);
+    syncChildren(guessSlots, state.length, () => {
       const btn = element("button", "box");
       btn.type = "button";
       return btn;
@@ -1958,6 +2336,7 @@ __SHARED__
       box.className = "box" + (isDup ? " duplicate" : filled ? " filled lg-tactile" : isActive ? " active" : "");
       box.dataset.slot = i;
       box.textContent = typed[i] || "";
+      box.setAttribute("aria-label", t("guess_slot", { position: i + 1, digit: typed[i] || t("guess_empty") }));
     });
   }
 
@@ -1970,6 +2349,7 @@ __SHARED__
     for (let digit = 0; digit < 10; digit++) {
       const cell = element("button", "mark");
       cell.type = "button";
+      cell.dataset.noGlass = "";
       cell.textContent = digit;
       cell.dataset.mark = position + ":" + digit;
       row.appendChild(cell);
@@ -1991,7 +2371,7 @@ __SHARED__
   function renderWatch(panel) {
     const players = state.players || [];
     syncChildren(panel.querySelector(".watch-players"), players.length, () => {
-      const btn = element("button", "watch-player lg-tactile");
+      const btn = element("button", "watch-player");
       btn.type = "button";
       const dot = element("span", "watch-dot");
       dot.setAttribute("aria-hidden", "true");
@@ -2000,7 +2380,17 @@ __SHARED__
       return btn;
     }).forEach((chip, i) => {
       const player = players[i];
-      chip.className = "watch-player lg-tactile " + player.status + (player.number === state.watch_number ? " selected" : "");
+      const isSelected = player.number === state.watch_number;
+      let cls = "watch-player " + player.status;
+      if (player.status === "won") {
+        cls += " lg-glass-btn lg-tone-emerald";
+      } else if (isSelected) {
+        cls += " lg-glass-btn lg-tone-cobalt";
+      } else if (player.status === "playing") {
+        cls += " lg-glass-btn lg-tone-amber";
+      }
+      if (isSelected) cls += " selected";
+      chip.className = cls;
       chip.dataset.watch = player.number;
       const label = chip.querySelector(".watch-name");
       const nameText = player.name || t("number_short", { number: player.number });
@@ -2046,8 +2436,10 @@ __SHARED__
       watchHistoryPrimed = true;
     }
     panel.classList.toggle("picked", state.watch_number > 0);
-    const hintKey = state.watch_number ? "watch_title" : "watch_hint";
-    panel.querySelector(".watch-hint").textContent = t(hintKey, { number: state.watch_number });
+    const hintEl = panel.querySelector(".watch-hint");
+    const hintText = state.watch_number > 0 ? t("watch_title", { number: state.watch_number }) : "";
+    hintEl.textContent = hintText;
+    hintEl.hidden = !hintText;
   }
 
   function renderHistory() {
@@ -2080,43 +2472,350 @@ __SHARED__
     historyPrimed = true;
   }
 
-  function renderNoticeKind() {
-    const notice = document.querySelector("#keypad-view .notice");
-    const text = notice.textContent.trim();
-    const winResult = state.length + "A0B";
-    if (!text) {
-      delete notice.dataset.kind;
-    } else if (text.includes(winResult)) {
-      notice.dataset.kind = "win";
-    } else if (text.includes("0A0B")) {
-      notice.dataset.kind = "zero";
-    } else if (/\d+A\d+B/.test(text)) {
-      notice.dataset.kind = "result";
+  function buildGuessResultItem(guess, score) {
+    const item = element("span", "guess-result-item");
+    const g = element("span", "guess-result-guess");
+    g.textContent = guess;
+    const pill = element("span", "result-pill");
+    pill.textContent = score;
+    if (score === state.length + "A0B") pill.classList.add("win");
+    else if (score === "0A0B") pill.classList.add("zero");
+    item.append(g, pill);
+    return item;
+  }
+
+  function removeExitingLater(node, ms = 230) {
+    let removed = false;
+    const finish = () => {
+      if (removed) return;
+      removed = true;
+      if (node.parentNode) node.remove();
+    };
+    node.addEventListener("animationend", finish, { once: true });
+    setTimeout(finish, ms);
+  }
+
+  const SILENT_NOTICE_KINDS = new Set(["welcome", "reconnected", "resumed", "entered", "ready", "unready", "start", "joined", "busy", "named", "name_cleared"]);
+  const ROUND_NOTICE_KINDS = new Set(["round_end", "round_stopped", "round_timeout"]);
+
+  function renderGameFeedback() {
+    const latest = state.history[0];
+    const guess = latest?.guess || "";
+    const score = latest?.result || "";
+    if (!latest) {
+      if (lastDisplayedResultKey) {
+        lastDisplayedResultKey = "";
+        clearTimeout(guessResultHideTimer);
+        const active = guessResult.querySelector(".guess-result-item:not(.is-exiting)");
+        if (!active || prefersReducedMotion()) {
+          guessResult.replaceChildren();
+          guessResult.hidden = true;
+        } else {
+          active.classList.remove("is-entering", "is-entering-delayed");
+          active.classList.add("is-exiting");
+          removeExitingLater(active, 230);
+          guessResultHideTimer = setTimeout(() => {
+            guessResult.replaceChildren();
+            guessResult.hidden = true;
+          }, 210);
+        }
+      } else if (!guessResult.hidden && !guessResult.querySelector(".is-exiting")) {
+        guessResult.hidden = true;
+      }
     } else {
-      notice.dataset.kind = "warn";
+      clearTimeout(guessResultHideTimer);
+      guessResult.hidden = false;
+      const nextKey = (latest.n ?? "") + ":" + guess + ":" + score;
+      if (nextKey !== lastDisplayedResultKey) {
+        const prevItem = guessResult.querySelector(".guess-result-item:not(.is-exiting)");
+        const hadPrev = Boolean(prevItem && lastDisplayedResultKey);
+        const nextItem = buildGuessResultItem(guess, score);
+        if (prefersReducedMotion()) {
+          guessResult.replaceChildren(nextItem);
+        } else if (hadPrev) {
+          guessResult.querySelectorAll(".guess-result-item.is-exiting").forEach((el) => el.remove());
+          prevItem.classList.remove("is-entering", "is-entering-delayed");
+          prevItem.classList.add("is-exiting");
+          removeExitingLater(prevItem, 230);
+          nextItem.classList.add("is-entering-delayed");
+          guessResult.appendChild(nextItem);
+        } else {
+          nextItem.classList.add("is-entering");
+          guessResult.replaceChildren(nextItem);
+        }
+        lastDisplayedResultKey = nextKey;
+      }
     }
+
+    const noticeKind = state.notice_kind;
+    const silent = SILENT_NOTICE_KINDS.has(noticeKind);
+    let notice = silent ? "" : (state.labels.notice || "");
+    if (ROUND_NOTICE_KINDS.has(noticeKind)) notice = notice.split("\n")[0].trim();
+    const showsLatest = latest && state.notice_kind === "result" &&
+      state.notice_info?.guess === guess && state.notice_info?.result === score;
+    const hasDuplicates = duplicatePositions(typed).size > 0;
+    const text = hasDuplicates ? t("guess_duplicate") : showsLatest ? "" : notice.replace(/\s*\n\s*/g, " · ");
+    if (gameNotice.textContent !== text) gameNotice.textContent = text;
+    gameNotice.hidden = !text;
+    gameNotice.dataset.tone = hasDuplicates ? "error" : noticeTone();
+
+    const isNameNotice = state.notice_kind === "named" || state.notice_kind === "name_cleared";
+    const finishedRound = !state.on && state.notice_kind?.startsWith("round_");
+    const lobbyText = isNameNotice ? "" : finishedRound && latest ? `${notice}\n${guess} ${score}` : notice;
+    if (lobbyNotice.textContent !== lobbyText) lobbyNotice.textContent = lobbyText;
+    lobbyNotice.hidden = !lobbyText;
   }
 
   const LOBBY_GUARD_MS = __LOBBY_GUARD_MS__;
   let lastLobbyTap = -Infinity;
 
-  function lobbyTap(cmd) {
+  function sendCmd(text) {
+    return post("/send", { text });
+  }
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
+
+  function releaseEnterGameFlags() {
+    clearTimeout(enteringSafetyTimer);
+    enteringSafetyTimer = 0;
+    enteringGame = false;
+    sweepHoldingView = false;
+  }
+
+  async function fastFetchState() {
+    const data = await (await fetch("/state?lang=" + lang)).json();
+    if (data.version !== version) {
+      version = data.version;
+      applyState(data);
+    }
+    return data;
+  }
+
+  const ENTER_LOADER_MIN_MS = 3000;
+  const ENTER_LOADER_MAX_MS = 5500;
+  const enterLoaderEl = document.getElementById("enter-loader");
+  const enterLoaderCard = document.getElementById("enter-loader-card");
+  const enterLoaderFill = document.getElementById("enter-loader-fill");
+  let enterLoaderRaf = 0;
+  let enterLoaderHideTimer = 0;
+
+  function openEnterLoader() {
+    if (!enterLoaderEl) return;
+    clearTimeout(enterLoaderHideTimer);
+    enterLoaderHideTimer = 0;
+    cancelAnimationFrame(enterLoaderRaf);
+    enterLoaderRaf = 0;
+    if (enterLoaderFill) {
+      enterLoaderFill.style.transition = "none";
+      enterLoaderFill.style.transform = "scaleX(0)";
+    }
+    enterLoaderEl.hidden = false;
+    enterLoaderEl.classList.remove("is-closing");
+    void enterLoaderEl.offsetWidth;
+    enterLoaderEl.classList.add("is-open");
+    if (enterLoaderCard) {
+      enterLoaderCard.dataset.lgSelectState = "open";
+      try { window.__mountEnterLoaderCard?.(); } catch (_) {}
+    }
+    const start = performance.now();
+    const tick = (now) => {
+      if (!enterLoaderEl || enterLoaderEl.hidden || !enterLoaderEl.classList.contains("is-open")) return;
+      const p = Math.min(1, (now - start) / ENTER_LOADER_MIN_MS);
+      const eased = 1 - Math.pow(1 - p, 2.15);
+      if (enterLoaderFill) enterLoaderFill.style.transform = "scaleX(" + (eased * 0.94).toFixed(4) + ")";
+      if (p < 1) {
+        enterLoaderRaf = requestAnimationFrame(tick);
+      } else {
+        enterLoaderRaf = 0;
+      }
+    };
+    if (prefersReducedMotion()) {
+      if (enterLoaderFill) enterLoaderFill.style.transform = "scaleX(0.94)";
+    } else {
+      enterLoaderRaf = requestAnimationFrame(tick);
+    }
+  }
+
+  function finishEnterLoaderProgress() {
+    cancelAnimationFrame(enterLoaderRaf);
+    enterLoaderRaf = 0;
+    if (!enterLoaderFill) return;
+    enterLoaderFill.style.transition = prefersReducedMotion() ? "none" : "transform 140ms ease-out";
+    enterLoaderFill.style.transform = "scaleX(1)";
+  }
+
+  function closeEnterLoader(immediate = false) {
+    cancelAnimationFrame(enterLoaderRaf);
+    enterLoaderRaf = 0;
+    clearTimeout(enterLoaderHideTimer);
+    enterLoaderHideTimer = 0;
+    if (!enterLoaderEl) return;
+    if (enterLoaderCard) enterLoaderCard.dataset.lgSelectState = "closed";
+    if (immediate || prefersReducedMotion()) {
+      enterLoaderEl.classList.remove("is-open", "is-closing");
+      enterLoaderEl.hidden = true;
+      return;
+    }
+    enterLoaderEl.classList.remove("is-open");
+    enterLoaderEl.classList.add("is-closing");
+    enterLoaderHideTimer = setTimeout(() => {
+      enterLoaderEl.classList.remove("is-closing");
+      enterLoaderEl.hidden = true;
+      enterLoaderHideTimer = 0;
+    }, 350);
+  }
+
+  async function enterGameWithSweep(triggerEl) {
+    if (enteringGame) return;
     const now = performance.now();
     if (now - lastLobbyTap < LOBBY_GUARD_MS) return;
     lastLobbyTap = now;
-    send(cmd);
+    if (!state.online) return;
+
+    const trimmed = nameInput ? nameInput.value.trim() : "";
+
+    // Already ready in multiplayer waiting lobby -> toggle unready cleanly without loader.
+    if (state.entered && state.ready && !state.on) {
+      send("s");
+      return;
+    }
+
+    if (document.activeElement && typeof document.activeElement.blur === "function") {
+      try { document.activeElement.blur(); } catch (_) {}
+    }
+
+    enteringGame = true;
+    sweepHoldingView = true;
+    clearTimeout(enteringSafetyTimer);
+    const loaderStartedAt = performance.now();
+    openEnterLoader();
+
+    // Safety cap so a dead network never traps the player behind the overlay.
+    enteringSafetyTimer = setTimeout(() => {
+      if (enteringGame || sweepHoldingView) {
+        finishEnterLoaderProgress();
+        releaseEnterGameFlags();
+        render();
+        handleNoticeFeedback();
+        closeEnterLoader();
+      }
+    }, ENTER_LOADER_MAX_MS + 400);
+
+    try {
+      if (trimmed !== (state.name || "")) {
+        const prevNoticeId = Number(state.notice_id) || 0;
+        await sendCmd(NAME_COMMAND + " " + trimmed);
+        const nameDeadline = performance.now() + 2200;
+        let nameAccepted = false;
+        let nameRejected = false;
+        let lastData = null;
+        while (performance.now() < nameDeadline) {
+          await sleep(60);
+          try {
+            const data = await fastFetchState();
+            lastData = data;
+            const nextNoticeId = Number(data.state.notice_id) || 0;
+            if (nextNoticeId !== prevNoticeId && NAME_ERROR_KINDS.has(data.state.notice_kind)) {
+              nameRejected = true;
+              break;
+            }
+            if (data.state.name === trimmed) {
+              nameAccepted = true;
+              break;
+            }
+          } catch (_) {}
+        }
+        if (nameRejected) {
+          nameError = true;
+          closeEnterLoader(true);
+          releaseEnterGameFlags();
+          render();
+          handleNoticeFeedback();
+          if (nameRow) shake(nameRow);
+          if (nameInput) {
+            nameInput.focus();
+            try { nameInput.select(); } catch (_) {}
+          }
+          return;
+        }
+        if (nameAccepted && lastData) {
+          lastData.state.name ? localStorage.setItem(NAME_KEY, lastData.state.name) : localStorage.removeItem(NAME_KEY);
+          nameError = false;
+        }
+      }
+
+      const sendJoinAndReady = async () => {
+        if (state.on) {
+          await sendCmd("j");
+        } else if (!state.entered) {
+          await sendCmd("j");
+          await sleep(60);
+          await sendCmd("s");
+        } else {
+          await sendCmd("s");
+        }
+      };
+
+      await sendJoinAndReady();
+
+      let retried = false;
+      const pollDeadline = loaderStartedAt + (ENTER_LOADER_MAX_MS - 300);
+      while (performance.now() < pollDeadline) {
+        const elapsed = performance.now() - loaderStartedAt;
+        if (state.playing && elapsed >= ENTER_LOADER_MIN_MS) break;
+        if (elapsed >= ENTER_LOADER_MIN_MS && (state.entered || state.ready)) break;
+        if (!retried && elapsed >= 1100 && !state.playing && !state.entered && !state.on) {
+          retried = true;
+          try { await sendJoinAndReady(); } catch (_) {}
+        }
+        await sleep(80);
+        try {
+          await fastFetchState();
+        } catch (_) {}
+      }
+
+      const waitLeft = ENTER_LOADER_MIN_MS - (performance.now() - loaderStartedAt);
+      if (waitLeft > 0) await sleep(waitLeft);
+
+      finishEnterLoaderProgress();
+      if (!prefersReducedMotion()) await sleep(110);
+
+      releaseEnterGameFlags();
+      render();
+      handleNoticeFeedback();
+      closeEnterLoader();
+    } catch (_) {
+      finishEnterLoaderProgress();
+      releaseEnterGameFlags();
+      render();
+      handleNoticeFeedback();
+      closeEnterLoader();
+    }
   }
 
   function renderStartButton() {
     const button = document.getElementById("lobby-btn");
     const waiting = !state.on && state.entered;
     button.dataset.cmd = waiting ? "s" : "j";
-    button.classList.toggle("join", Boolean(state.on));
-    button.classList.toggle("ready", waiting && !state.ready);
-    button.classList.toggle("done", waiting && state.ready);
-    const labelKey = state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter";
-    document.getElementById("lobby-text").textContent = t(labelKey);
     const btnState = state.on ? "join" : waiting && state.ready ? "done" : waiting ? "ready" : "enter";
+    const toneClass = btnState === "join" ? "lg-tone-teal" : btnState === "ready" ? "lg-tone-amber" : "lg-tone-emerald";
+    button.className = "start lobby-btn lg-glass-btn " + toneClass + (btnState === "join" ? " join" : btnState === "ready" ? " ready" : btnState === "done" ? " done" : "");
+    const labelKey = state.on ? "join_round" : state.ready ? "ready_done" : state.entered ? "ready_q" : "enter";
+    const labelEl = document.getElementById("lobby-text");
+    const nextText = t(labelKey);
+    if (labelEl) {
+      if (labelEl.textContent !== nextText) {
+        labelEl.textContent = nextText;
+        if (lastLobbyLabelKey && lastLobbyLabelKey !== labelKey && !prefersReducedMotion()) {
+          labelEl.removeAttribute("data-glass-in");
+          void labelEl.offsetWidth;
+          labelEl.setAttribute("data-glass-in", "");
+        }
+      }
+    }
+    lastLobbyLabelKey = labelKey;
     if (lastLobbyBtnState && btnState !== lastLobbyBtnState) {
       animatePop(button, 1.05);
     }
@@ -2127,7 +2826,7 @@ __SHARED__
   function renderBoard() {
     const rows = state.leaderboard || [];
     const me = (state.name || "").toLowerCase();
-    document.getElementById("name-hint").style.display = state.name ? "none" : "block";
+    updateNameRowUI();
     document.getElementById("lobby-board").style.display = rows.length ? "block" : "none";
     document.getElementById("board-rows").replaceChildren(...rows.map((row) => {
       const tr = document.createElement("tr");
@@ -2135,8 +2834,14 @@ __SHARED__
       const solvedText = t("board_solved", { count: row.solved });
       const avgText = row.solved ? t("board_average", { value: row.average }) : "";
       const bestText = row.best ? t("board_best", { value: row.best }) : "";
-      const cells = [row.place + ".", row.name, solvedText, avgText, bestText];
-      for (const value of cells) {
+      const rankTd = document.createElement("td");
+      const rankPill = document.createElement("span");
+      const place = Number(row.place) || 0;
+      rankPill.className = "rank-pill" + (place >= 1 && place <= 3 ? " rank-" + place : "");
+      rankPill.textContent = place > 0 ? String(place) : row.place + ".";
+      rankTd.appendChild(rankPill);
+      tr.appendChild(rankTd);
+      for (const value of [row.name, solvedText, avgText, bestText]) {
         const td = document.createElement("td");
         td.textContent = value;
         tr.appendChild(td);
@@ -2145,17 +2850,26 @@ __SHARED__
     }));
   }
 
-  function renderSegmentControls() {
-    document.querySelectorAll(".seg-track").forEach((track) => {
-      track.dataset.active = view;
-      track.querySelectorAll(".seg-btn").forEach((btn) => {
-        btn.setAttribute("aria-pressed", btn.dataset.view === view ? "true" : "false");
-      });
-    });
+  function renderDrawer() {
+    if (drawerDrag.axis === "x") return;
+    const activeButton = segmentButtons.find((button) => button.dataset.view === view);
+    const focused = document.activeElement;
+    if (playingTrack.contains(focused) && !focused.closest("#" + view + "-view")) activeButton.focus();
+    playingTrack.dataset.view = view;
+    segmentTrack.dataset.active = view;
+    for (const button of segmentButtons) {
+      const selected = button === activeButton;
+      button.setAttribute("aria-pressed", String(selected));
+      document.getElementById(button.getAttribute("aria-controls")).inert = !selected;
+    }
+    window.__syncSegLens?.(view);
   }
 
   function render() {
-    document.querySelectorAll("[data-label]").forEach((el) => (el.textContent = state.labels[el.dataset.label] || ""));
+    document.querySelectorAll("[data-label]").forEach((el) => {
+      const text = state.labels[el.dataset.label] || "";
+      if (el.textContent !== text) el.textContent = text;
+    });
     const lobbyCountEl = document.querySelector(".lobby-count");
     if (lobbyCountEl) {
       const nextCount = lobbyCountEl.textContent.trim();
@@ -2164,30 +2878,19 @@ __SHARED__
       }
       lastLobbyCount = nextCount;
     }
-    renderNoticeKind();
-    document.querySelectorAll(".boxes").forEach(renderBoxes);
-    lastTypedSnapshot = typed.slice();
+    renderGameFeedback();
+    renderBoxes();
     renderMarks();
     renderHistory();
     renderStartButton();
     renderBoard();
-    renderSegmentControls();
     document.querySelectorAll(".watch").forEach(renderWatch);
     const appEl = document.getElementById("app");
-    const playingTrack = document.getElementById("playing-track");
     const nowPlaying = Boolean(state.playing);
-    if (nowPlaying && !wasPlaying) {
-      view = "note";
-      if (playingTrack) {
-        playingTrack.classList.remove("is-dragging");
-        playingTrack.style.transform = "";
-      }
-      renderSegmentControls();
-    } else if (!nowPlaying && wasPlaying) {
-      if (playingTrack) {
-        playingTrack.classList.remove("is-dragging");
-        playingTrack.style.transform = "";
-      }
+    const gameChanged = nowPlaying !== wasPlaying;
+    if (gameChanged) {
+      settleDrawer();
+      if (nowPlaying) view = "keypad";
     }
     wasPlaying = nowPlaying;
     if (leaveMenuOpen && (!state.online || nowPlaying !== leaveMenuPlaying)) {
@@ -2195,29 +2898,17 @@ __SHARED__
     }
     appEl.classList.toggle("watching", Boolean(state.watching));
     appEl.classList.toggle("picking", Boolean(state.watching) && state.watch_number > 0);
-    const current = !state.online ? "connect" : nowPlaying ? view : "lobby";
+    const current = !state.online ? "connect" : nowPlaying ? "game" : "lobby";
     appEl.classList.toggle("playing", nowPlaying);
     document.getElementById("rules-body").textContent = t("rules_body", { length: state.length });
     document.getElementById("connect-view").classList.toggle("hidden", current !== "connect");
     document.getElementById("lobby-view").classList.toggle("hidden", current !== "lobby");
-    const noteEl = document.getElementById("note-view");
-    const keypadEl = document.getElementById("keypad-view");
-    if (nowPlaying) {
-      noteEl.classList.remove("hidden");
-      keypadEl.classList.remove("hidden");
-      if (playingTrack && !drawerDrag.locked) {
-        playingTrack.dataset.view = view;
-      }
-    } else {
-      noteEl.classList.add("hidden");
-      keypadEl.classList.add("hidden");
-      noteEl.classList.remove("is-entering");
-      keypadEl.classList.remove("is-entering");
-      if (playingTrack) playingTrack.dataset.view = "note";
+    if (current === "lobby" && !lobbySweepWarmed && typeof window.__warmLobbySweep === "function") {
+      lobbySweepWarmed = true;
+      window.__warmLobbySweep(document.getElementById("lobby-btn"));
     }
-    const wasInGame = lastView === "note" || lastView === "keypad";
-    const nowInGame = current === "note" || current === "keypad";
-    if (lastView && current !== lastView && !(wasInGame && nowInGame)) {
+    if (nowPlaying) renderDrawer();
+    if (lastView && current !== lastView && !nowPlaying) {
       const entering = document.getElementById(current + "-view");
       if (entering) {
         entering.classList.remove("is-entering");
@@ -2226,155 +2917,99 @@ __SHARED__
       }
     }
     lastView = current;
-    if (!drawerDrag.locked && typeof window.__syncSegLens === "function") window.__syncSegLens(view);
   }
 
   const TAP_SLOP_PX = 10;
   const TAPPABLE = "button, .box";
   let press = null;
 
-  // Mobile horizontal swipe drawer state (1:1 finger tracking synced to WebGL2 GlassLens)
-  const drawerDrag = {
-    active: false,
-    locked: "",
-    startX: 0,
-    startY: 0,
-    lastX: 0,
-    lastT: 0,
-    vx: 0,
-    vw: 1
-  };
-
-  function rubberBand(value, min, max, coeff = 0.28) {
-    if (value < min) {
-      const over = min - value;
-      return min - (over * coeff) / (1 + over * 1.4);
-    }
-    if (value > max) {
-      const over = value - max;
-      return max + (over * coeff) / (1 + over * 1.4);
-    }
-    return value;
-  }
+  // The drawer track follows the finger. The footer stays outside the track.
+  let drawerDrag = {};
 
   function resetDrawerDrag() {
-    const playingTrack = document.getElementById("playing-track");
-    if (playingTrack) {
-      playingTrack.classList.remove("is-dragging");
-      playingTrack.style.transform = "";
-      playingTrack.dataset.view = view;
-    }
-    drawerDrag.active = false;
-    drawerDrag.locked = "";
-    drawerDrag.vx = 0;
+    const wasDragging = drawerDrag.axis === "x";
+    drawerDrag = {};
+    playingTrack.classList.remove("is-dragging");
+    playingTrack.style.removeProperty("transform");
+    segmentTrack.classList.remove("is-dragging");
+    segmentTrack.style.removeProperty("--drawer-progress");
+    return wasDragging;
   }
 
-  const playingViewport = document.getElementById("playing-viewport");
-  if (playingViewport) {
-    playingViewport.addEventListener("touchstart", (event) => {
-      if (!state.playing || window.innerWidth >= 900 || anyPopoverOpen()) return;
-      if (event.touches.length !== 1) return;
-      const tEl = event.target;
-      if (tEl && tEl.closest && (tEl.closest("#mobile-seg-track") || tEl.closest("#headerPopoverPortal"))) return;
-      const touch = event.touches[0];
-      drawerDrag.active = true;
-      drawerDrag.locked = "";
-      drawerDrag.startX = touch.clientX;
-      drawerDrag.startY = touch.clientY;
-      drawerDrag.lastX = touch.clientX;
-      drawerDrag.lastT = event.timeStamp || performance.now();
-      drawerDrag.vx = 0;
-      drawerDrag.vw = playingViewport.getBoundingClientRect().width || 1;
-    }, { passive: true });
+  function settleDrawer(next = view) {
+    if (!resetDrawerDrag()) return;
+    if (next !== view) switchView(next);
+    window.__segLensProgress?.(view === rightView ? 1 : 0, { active: false });
+  }
 
-    playingViewport.addEventListener("touchmove", (event) => {
-      if (!drawerDrag.active || !state.playing || window.innerWidth >= 900 || anyPopoverOpen()) return;
-      const touch = event.touches[0];
-      if (!touch) return;
-      const dx = touch.clientX - drawerDrag.startX;
-      const dy = touch.clientY - drawerDrag.startY;
-      if (!drawerDrag.locked) {
-        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
-        if (Math.abs(dx) > Math.abs(dy)) {
-          drawerDrag.locked = "x";
-          press = null;
-          const track = document.getElementById("playing-track");
-          if (track) track.classList.add("is-dragging");
-        } else {
-          drawerDrag.locked = "y";
-          return;
-        }
-      }
-      if (drawerDrag.locked !== "x") return;
-      if (event.cancelable) event.preventDefault();
-      const now = event.timeStamp || performance.now();
-      const dt = now - drawerDrag.lastT;
-      if (dt > 0) {
-        const instVx = (touch.clientX - drawerDrag.lastX) / dt;
-        drawerDrag.vx = drawerDrag.vx * 0.4 + instVx * 0.6;
-        drawerDrag.lastX = touch.clientX;
-        drawerDrag.lastT = now;
-      }
-      const baseP = view === "keypad" ? 1 : 0;
-      const rawP = baseP - dx / drawerDrag.vw;
-      const displayP = rubberBand(rawP, 0, 1);
-      const track = document.getElementById("playing-track");
-      if (track) {
-        track.style.transform = "translate3d(" + (-displayP * 50).toFixed(3) + "%, 0, 0)";
-      }
-      const clampedP = Math.max(0, Math.min(1, displayP));
-      if (typeof window.__segLensProgress === "function") {
-        window.__segLensProgress(clampedP, { active: true, pressed: true });
-      }
-    }, { passive: false });
-
-    const finishDrawerDrag = (event) => {
-      if (!drawerDrag.active) return;
-      const wasX = drawerDrag.locked === "x";
-      const lastTouch = (event.changedTouches && event.changedTouches[0]) || null;
-      const dx = lastTouch ? lastTouch.clientX - drawerDrag.startX : 0;
-      const vx = drawerDrag.vx;
-      const vw = drawerDrag.vw || 1;
-      drawerDrag.active = false;
-      drawerDrag.locked = "";
-      drawerDrag.vx = 0;
-      if (!wasX) return;
-      const track = document.getElementById("playing-track");
-      if (track) {
-        track.classList.remove("is-dragging");
-        track.style.transform = "";
-      }
-      let nextView = view;
-      if (event.type === "touchend") {
-        const ratio = dx / vw;
-        if (view === "note" && (vx < -0.35 || ratio < -0.26)) nextView = "keypad";
-        else if (view === "keypad" && (vx > 0.35 || ratio > 0.26)) nextView = "note";
-      }
-      const changed = nextView !== view;
-      view = nextView;
-      if (track) track.dataset.view = view;
-      const targetP = view === "keypad" ? 1 : 0;
-      if (typeof window.__segLensProgress === "function") {
-        window.__segLensProgress(targetP, { active: false, pressed: false });
-      }
-      if (changed) {
-        triggerHaptic("selection");
-        render();
-      } else if (typeof window.__syncSegLens === "function") {
-        window.__syncSegLens(view);
-      }
+  playingViewport.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) return settleDrawer();
+    if (!state.playing || anyPopoverOpen()) return;
+    const touch = event.touches[0];
+    drawerDrag = {
+      id: touch.identifier,
+      startX: touch.clientX,
+      startY: touch.clientY,
+      lastX: touch.clientX,
+      lastTime: event.timeStamp,
+      velocity: 0,
+      width: playingViewport.clientWidth || 1
     };
+  }, { passive: true });
 
-    playingViewport.addEventListener("touchend", finishDrawerDrag, { passive: true });
-    playingViewport.addEventListener("touchcancel", finishDrawerDrag, { passive: true });
-  }
+  playingViewport.addEventListener("touchmove", (event) => {
+    if (drawerDrag.id === undefined || anyPopoverOpen()) return;
+    if (event.touches.length !== 1) return settleDrawer();
+    const touch = event.touches[0];
+    if (touch.identifier !== drawerDrag.id) return;
+    const dx = touch.clientX - drawerDrag.startX;
+    const dy = touch.clientY - drawerDrag.startY;
+    if (!drawerDrag.axis) {
+      if (Math.hypot(dx, dy) < 8) return;
+      drawerDrag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      if (drawerDrag.axis === "x") {
+        press = null;
+        const transform = getComputedStyle(playingTrack).transform;
+        drawerDrag.startProgress = Math.min(1, Math.max(0, -new DOMMatrixReadOnly(transform).m41 / drawerDrag.width));
+        playingTrack.classList.add("is-dragging");
+        segmentTrack.classList.add("is-dragging");
+      }
+    }
+    if (drawerDrag.axis !== "x") return;
+    if (event.cancelable) event.preventDefault();
+
+    const dt = event.timeStamp - drawerDrag.lastTime;
+    if (dt > 0) {
+      const velocity = (touch.clientX - drawerDrag.lastX) / dt;
+      drawerDrag.velocity = dt > 50 ? velocity : drawerDrag.velocity * 0.4 + velocity * 0.6;
+      drawerDrag.lastX = touch.clientX;
+      drawerDrag.lastTime = event.timeStamp;
+    }
+    const progress = drawerDrag.startProgress - dx / drawerDrag.width;
+    const clamped = Math.min(1, Math.max(0, progress));
+    const overshoot = progress - clamped;
+    const offset = clamped + overshoot * 0.28 / (1 + Math.abs(overshoot) * 1.4);
+    playingTrack.style.transform = `translate3d(${-offset * 50}%, 0, 0)`;
+    segmentTrack.style.setProperty("--drawer-progress", clamped);
+    window.__segLensProgress?.(clamped, { active: true, pressed: true });
+  }, { passive: false });
+
+  playingViewport.addEventListener("touchend", (event) => {
+    const touch = [...event.changedTouches].find((point) => point.identifier === drawerDrag.id);
+    if (!touch) return;
+    const distance = (touch.clientX - drawerDrag.startX) / drawerDrag.width;
+    const velocity = event.timeStamp - drawerDrag.lastTime < 60 ? drawerDrag.velocity : 0;
+    let next = view;
+    if (view === leftView && (distance < -0.22 || velocity < -0.30)) next = rightView;
+    if (view === rightView && (distance > 0.22 || velocity > 0.30)) next = leftView;
+    settleDrawer(next);
+  }, { passive: true });
+  playingViewport.addEventListener("touchcancel", () => settleDrawer(), { passive: true });
 
   window.addEventListener("resize", () => {
     if (anyPopoverOpen()) closeAllPopovers();
-    if (drawerDrag.active) {
-      resetDrawerDrag();
-      if (typeof window.__syncSegLens === "function") window.__syncSegLens(view);
-    }
+    settleDrawer();
+    if (state.playing) renderDrawer();
   });
 
   function startPress(x, y, element) {
@@ -2397,6 +3032,10 @@ __SHARED__
   }
 
   document.addEventListener("touchstart", (event) => {
+    if (event.touches.length !== 1) {
+      press = null;
+      return;
+    }
     const touch = event.changedTouches[0];
     startPress(touch.clientX, touch.clientY, event.target);
   }, { passive: true });
@@ -2445,7 +3084,7 @@ __SHARED__
     if (target.dataset.mark) return tapMark(...target.dataset.mark.split(":").map(Number));
     if (target.dataset.digit) return type(target.dataset.digit);
     if (target.dataset.view) return switchView(target.dataset.view);
-    if (target.id === "lobby-btn") return lobbyTap(target.dataset.cmd);
+    if (target.id === "lobby-btn") return enterGameWithSweep(target);
     if (target.dataset.cmd) return send(target.dataset.cmd);
     if ("connect" in target.dataset) return connect();
     if (target.dataset.watch) {
@@ -2465,7 +3104,7 @@ __SHARED__
       version = -1;
       return render();
     }
-    if ("saveName" in target.dataset) return saveName();
+    if (target.id === "name-clear-btn") return clearNameInput();
     if ("submit" in target.dataset) return submit();
   }
 
@@ -2479,16 +3118,29 @@ __SHARED__
       return;
     }
     if (event.target.id === "name") {
-      if (event.key === "Enter") saveName();
+      if (event.key === "Enter") {
+        event.preventDefault();
+        enterGameWithSweep(document.getElementById("lobby-btn"));
+      } else if (event.key === "Escape") {
+        event.preventDefault();
+        nameError = false;
+        if (nameRow && nameRow.dataset.nameState === "error") delete nameRow.dataset.nameState;
+        nameInput.value = state.name || "";
+        nameInput.blur();
+        updateNameRowUI();
+      }
       return;
     }
     if (!state.playing) return;
-    if (event.key === "Tab") {
+    if (event.target.closest?.(".seg-btn") && (event.key === "ArrowLeft" || event.key === "ArrowRight")) {
       event.preventDefault();
-      return switchView(view === "note" ? "keypad" : "note");
+      const button = segmentButtons[event.key === "ArrowLeft" ? 0 : 1];
+      button.focus();
+      return switchView(button.dataset.view);
     }
     if (event.key === "Backspace") return backspace();
     if (event.key === "Enter") {
+      if (event.target.closest?.("button")) return;
       pulse(document.querySelector(".key.send"));
       return submit();
     }
@@ -2505,23 +3157,104 @@ __SHARED__
   // 名字記在瀏覽器裡 每次連上 server 都自動送出 改名成功才更新
   const NAME_KEY = "1a2b-name";
   const NAME_COMMAND = "__NAME_COMMAND__";
-  function saveName() {
-    const input = document.getElementById("name");
-    send(NAME_COMMAND + " " + input.value.trim());
-    flashText(document.querySelector("[data-save-name]"), "saved");
-    const savedMsg = t("saved");
-    showIsland("success", savedMsg, { key: "saved" });
-    triggerHaptic("success");
-    input.blur();
+
+  function updateNameRowUI() {
+    if (!nameRow || !nameInput) return;
+    const hasName = Boolean(state.name);
+    const hasValue = Boolean(nameInput.value.trim());
+    nameRow.classList.toggle("has-name", hasName);
+    nameRow.classList.toggle("has-value", hasValue);
+    if (nameClearBtn) {
+      const clearLabel = lang === "zh" ? "清除名字" : "Clear name";
+      nameClearBtn.setAttribute("aria-label", clearLabel);
+      nameClearBtn.title = clearLabel;
+    }
+    if (nameError) {
+      nameRow.dataset.nameState = "error";
+    } else if (nameRow.dataset.nameState === "error") {
+      delete nameRow.dataset.nameState;
+    }
   }
+
+  function clearNameInput() {
+    if (!nameInput) return;
+    nameInput.value = "";
+    nameError = false;
+    if (nameRow && nameRow.dataset.nameState === "error") delete nameRow.dataset.nameState;
+    updateNameRowUI();
+    nameInput.focus();
+  }
+
+  if (nameClearBtn) {
+    // Keep focus on #name while clearing so virtual keyboard never collapses.
+    nameClearBtn.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+    });
+  }
+  if (nameInput) {
+    nameInput.addEventListener("input", () => {
+      if (nameError) {
+        nameError = false;
+        if (nameRow && nameRow.dataset.nameState === "error") delete nameRow.dataset.nameState;
+      }
+      updateNameRowUI();
+    });
+    nameInput.addEventListener("focus", updateNameRowUI);
+    nameInput.addEventListener("blur", updateNameRowUI);
+    // Prefill from localStorage right away before first state poll arrives.
+    try {
+      const cachedName = localStorage.getItem(NAME_KEY);
+      if (cachedName && !nameInput.value) nameInput.value = cachedName;
+    } catch (_) {}
+    updateNameRowUI();
+  }
+
+  function flashSavedNameState() {
+    if (!nameRow) return;
+    clearTimeout(nameStateTimer);
+    nameRow.dataset.nameState = "saved";
+    nameStateTimer = setTimeout(() => {
+      if (nameRow.dataset.nameState === "saved") delete nameRow.dataset.nameState;
+    }, 900);
+  }
+
   function syncName(data) {
-    const saved = localStorage.getItem(NAME_KEY);
+    let saved = null;
+    try { saved = localStorage.getItem(NAME_KEY); } catch (_) {}
     // 重新整理時位置與名字都還在 只有名字不同才補送
-    if (!state.online && data.state.online && saved && data.state.name !== saved) post("/send", { text: NAME_COMMAND + " " + saved });
-    const named = data.state.notice_kind === "named" && data.state.notice_id !== state.notice_id;
-    if (named) data.state.name ? localStorage.setItem(NAME_KEY, data.state.name) : localStorage.removeItem(NAME_KEY);
-    const input = document.getElementById("name");
-    if (document.activeElement !== input) input.value = data.state.name || "";
+    if (!state.online && data.state.online && saved && data.state.name !== saved && !enteringGame) {
+      post("/send", { text: NAME_COMMAND + " " + saved });
+    }
+    const isNewNotice = data.state.notice_id !== state.notice_id;
+    const kind = data.state.notice_kind;
+    const isNamedNotice = (kind === "named" || kind === "name_cleared") && isNewNotice;
+    const isNameErrorNotice = NAME_ERROR_KINDS.has(kind) && isNewNotice;
+
+    if (isNamedNotice) {
+      try {
+        data.state.name ? localStorage.setItem(NAME_KEY, data.state.name) : localStorage.removeItem(NAME_KEY);
+      } catch (_) {}
+      nameError = false;
+      if (!enteringGame && document.activeElement !== nameInput) {
+        nameInput.value = data.state.name || "";
+      }
+      if (!sweepHoldingView) flashSavedNameState();
+      return;
+    }
+    if (isNameErrorNotice) {
+      nameError = true;
+      if (!sweepHoldingView) {
+        if (nameRow) nameRow.dataset.nameState = "error";
+        if (nameInput) {
+          nameInput.focus();
+          try { nameInput.select(); } catch (_) {}
+        }
+      }
+      return;
+    }
+    if (!enteringGame && !nameError && document.activeElement !== nameInput) {
+      nameInput.value = data.state.name || "";
+    }
   }
 
   // 倒數由瀏覽器自己算 server 只在狀態變化時給剩餘秒數
@@ -2553,7 +3286,6 @@ __SHARED__
     endsAt = data.state.remaining ? performance.now() + data.state.remaining * MS_PER_SECOND : 0;
     if (data.state.round !== state.round || data.state.length !== marks.length) {
       typed = newSlots(data.state.length);
-      lastTypedSnapshot = typed.slice();
       marks = newMarks(data.state.length);
       lastHistoryKeys = new Set();
       historyPrimed = false;
@@ -2562,7 +3294,6 @@ __SHARED__
     const targetInput = document.getElementById("target");
     if (!targetInput.value) targetInput.value = data.default_target;
     state = { ...data.state, labels: data.labels };
-    handleNoticeFeedback(state, data.labels);
   }
 
   let version = -1;
@@ -2572,7 +3303,10 @@ __SHARED__
       if (data.version !== version) {
         version = data.version;
         applyState(data);
-        render();
+        if (!sweepHoldingView) {
+          render();
+          handleNoticeFeedback();
+        }
       }
     } finally {
       setTimeout(poll, 300);
@@ -2605,29 +3339,110 @@ __SHARED__
     } catch (_) {}
   }).catch(() => {});
 
-  import("/assets/js/glass-popup.js").then(({ openHeaderGlassPopup, closeHeaderGlassPopup }) => {
-    if (typeof openHeaderGlassPopup !== "function" || typeof closeHeaderGlassPopup !== "function") return;
-    window.__openGlassDropdown = (menuEl, originEl, items, onClosed) => {
-      try {
-        openHeaderGlassPopup(menuEl, {
-          originEl,
-          swayEl: originEl,
-          items: Array.isArray(items) ? items : [],
-          baseRadius: 22,
-          onClosed
+  import("/assets/js/glass-card.js").then(({ attachGlassCard }) => {
+    if (typeof attachGlassCard !== "function") return;
+    const cardControllers = new WeakMap();
+    const cardElements = [
+      document.getElementById("rules"),
+      document.getElementById("leave-menu")
+    ].filter(Boolean);
+
+    const ensureCard = (el) => {
+      if (!el) return null;
+      let ctrl = cardControllers.get(el);
+      if (!ctrl) {
+        try {
+          ctrl = attachGlassCard(el);
+          if (ctrl) cardControllers.set(el, ctrl);
+        } catch (_) {
+          return null;
+        }
+      }
+      return ctrl;
+    };
+
+    const refreshCard = (el) => {
+      if (!el) return;
+      const ctrl = ensureCard(el);
+      try { ctrl?.refresh?.(); } catch (_) {}
+    };
+
+    const wakeControls = (el) => {
+      if (!el) return;
+      try { window.__refreshGlassControls?.(); } catch (_) {}
+      el.querySelectorAll("[data-glass-host]").forEach((host) => {
+        if (host === el) return;
+        try { host.dispatchEvent(new Event("glass-measure")); } catch (_) {}
+      });
+      const rulesClose = el.querySelector(".rules-close");
+      if (rulesClose) {
+        try { rulesClose.dispatchEvent(new Event("glass-measure")); } catch (_) {}
+      }
+    };
+
+    const refreshOpenCards = () => {
+      cardElements.forEach((el) => {
+        if (el.dataset.lgSelectState === "open") {
+          refreshCard(el);
+          wakeControls(el);
+        }
+      });
+    };
+
+    cardElements.forEach((el) => {
+      ensureCard(el);
+      el.addEventListener("transitionend", (event) => {
+        if (event.target === el && event.propertyName === "transform" && el.dataset.lgSelectState === "open") {
+          refreshCard(el);
+          wakeControls(el);
+        }
+      });
+    });
+
+    window.__openGlassDropdown = (menuEl, _originEl, items, _onClosed) => {
+      if (!menuEl) return;
+      if (Array.isArray(items)) {
+        items.forEach((el, idx) => {
+          if (el && el.style) el.style.setProperty("--glass-i", String(idx));
         });
-      } catch (_) {
-        if (menuEl) menuEl.dataset.lgSelectState = "open";
       }
+      ensureCard(menuEl);
+      menuEl.dataset.lgSelectState = "open";
+      requestAnimationFrame(() => {
+        if (menuEl.dataset.lgSelectState !== "open") return;
+        refreshCard(menuEl);
+        wakeControls(menuEl);
+      });
     };
+
     window.__closeGlassDropdown = (menuEl, onClosed) => {
-      try {
-        closeHeaderGlassPopup(menuEl, { onClosed });
-      } catch (_) {
-        if (menuEl) menuEl.dataset.lgSelectState = "closed";
-        if (typeof onClosed === "function") onClosed();
-      }
+      if (!menuEl) return;
+      menuEl.dataset.lgSelectState = "closed";
+      if (typeof onClosed === "function") onClosed();
     };
+
+    window.addEventListener("resize", refreshOpenCards);
+    window.addEventListener("1a2b-theme-change", refreshOpenCards);
+
+    const enterLoaderCardEl = document.getElementById("enter-loader-card");
+    let enterLoaderCtrl = null;
+    window.__mountEnterLoaderCard = () => {
+      if (!enterLoaderCardEl) return;
+      if (!enterLoaderCtrl) {
+        try {
+          enterLoaderCtrl = attachGlassCard(enterLoaderCardEl, { live: true });
+          if (enterLoaderCtrl) cardControllers.set(enterLoaderCardEl, enterLoaderCtrl);
+        } catch (_) {
+          return;
+        }
+      }
+      requestAnimationFrame(() => {
+        try { enterLoaderCtrl?.refresh?.(); } catch (_) {}
+      });
+    };
+    if (enterLoaderCardEl) {
+      cardElements.push(enterLoaderCardEl);
+    }
   }).catch(() => {});
 </script>
 </body>

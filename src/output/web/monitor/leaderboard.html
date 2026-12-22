@@ -2,7 +2,13 @@
   .board .col-place { width: 52px; }
   .board .col-stat { width: 66px; }
   .board .panel-head { gap: 10px; }
-  .board #clear-board { flex-shrink: 0; white-space: nowrap; }
+  .board #clear-board {
+    --action-height: 36px;
+    height: 36px;
+    padding: 0 18px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
   .board .board-name { font-weight: 600; white-space: nowrap; }
   .rank-medal {
     display: inline-flex;
@@ -63,7 +69,7 @@
       <h2 data-i18n="board_title"></h2>
       <span class="count-badge" id="board-count">0</span>
     </div>
-    <button type="button" class="danger" id="clear-board"></button>
+    <button type="button" class="danger lg-glass-btn lg-tone-rose" id="clear-board"></button>
   </div>
   <div class="table-wrap">
     <table class="panel-table">
@@ -138,6 +144,8 @@
     const armed = isArmed("clear");
     clearButton.disabled = !data.leaderboard.length;
     clearButton.classList.toggle("armed", armed);
+    clearButton.classList.toggle("lg-tone-crimson", armed);
+    clearButton.classList.toggle("lg-tone-rose", !armed);
     const clearKey = armed ? "board_clear_confirm" : "board_clear";
     clearButton.textContent = t(clearKey);
     const key = JSON.stringify(data.leaderboard);

@@ -2,13 +2,13 @@
   .qr-panel {
     position: sticky;
     top: 24px;
-    background: var(--lg-shell-bg, rgba(255, 253, 248, 0.84));
-    backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
-    -webkit-backdrop-filter: var(--lg-shell-blur, blur(18px) saturate(165%));
-    border: 1px solid var(--lg-shell-border, rgba(255, 255, 255, 0.90));
+    background: var(--lg-plane-bg, var(--lg-shell-bg, rgba(255, 253, 248, 0.84)));
+    backdrop-filter: var(--lg-plane-blur, var(--lg-shell-blur, blur(18px) saturate(165%)));
+    -webkit-backdrop-filter: var(--lg-plane-blur, var(--lg-shell-blur, blur(18px) saturate(165%)));
+    border: 1px solid var(--lg-plane-border, var(--lg-shell-border, rgba(255, 255, 255, 0.90)));
     border-radius: 24px;
     padding: 14px;
-    box-shadow: 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -10px rgba(15, 23, 42, 0.10)));
+    box-shadow: var(--lg-plane-shadow, 0 0 0 0.5px var(--lg-shell-outer-line, rgba(15, 23, 42, 0.12)), var(--lg-shell-shadow, var(--shadow-card, 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -10px rgba(15, 23, 42, 0.10))));
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -25,10 +25,10 @@
     max-width: 300px;
     aspect-ratio: 1;
     padding: 12px;
-    border-radius: 18px;
+    border-radius: 20px;
     background: #FFFFFF;
-    border: 1px solid var(--lg-shell-border, rgba(255, 255, 255, 0.90));
-    box-shadow: 0 8px 24px -10px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.06);
+    border: 1px solid var(--lg-trough-border, rgba(15, 23, 42, 0.08));
+    box-shadow: inset 0 0 0 4px rgba(255, 255, 255, 0.9), 0 0 0 1px var(--lg-plane-border, rgba(255, 255, 255, 0.9)), 0 10px 26px -12px rgba(15, 23, 42, 0.18), 0 1px 3px rgba(15, 23, 42, 0.06);
     overflow: hidden;
   }
   .qr-bezel img {
@@ -45,22 +45,16 @@
     border-radius: 14px;
     background: var(--lg-trough-bg, var(--panel));
     border: 1px solid var(--lg-trough-border, var(--border-subtle, var(--line)));
-    box-shadow: var(--lg-trough-shadow, inset 0 1px 2px rgba(0, 0, 0, 0.06));
+    box-shadow: var(--lg-trough-shadow, inset 0 2px 5px rgba(15, 23, 42, 0.075), inset 0 -1px 0 rgba(255, 255, 255, 0.88));
     font: 700 13px/1.45 var(--font-mono);
     color: var(--text);
     word-break: break-all;
     text-align: center;
   }
-  .qr-panel .hint {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.5;
-    text-align: center;
-  }
   .qr-divider {
     width: 100%;
     height: 1px;
-    background: var(--border-subtle, var(--line));
+    background: var(--lg-quiet-border, var(--border-subtle, var(--line)));
   }
   .qr-panel form {
     display: flex;
@@ -84,42 +78,23 @@
   .qr-panel input:focus, .qr-panel input:focus-visible {
     outline: none;
     border-color: var(--player);
-    box-shadow: 0 0 0 3px rgba(14, 116, 194, 0.16);
+    box-shadow: var(--lg-trough-focus, 0 0 0 3px rgba(14, 116, 194, 0.16));
   }
   .qr-panel button {
+    --action-height: 40px;
     height: 40px;
     font: 600 13px/1 var(--font);
     letter-spacing: -0.005em;
-    padding: 0 15px;
-    border: 1px solid var(--lg-tint-green-border, rgba(56, 86, 62, 0.44));
+    padding: 0 18px;
     border-radius: 999px;
-    background: var(--lg-tint-green-bg, #CBE2C9);
-    color: var(--lg-tint-green-ink, #0E351A);
     cursor: pointer;
     white-space: nowrap;
-    box-shadow: var(--lg-tint-green-shadow, 0 8px 20px -6px rgba(86, 122, 82, 0.34));
-    transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), box-shadow 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
-  }
-  @media (hover: hover) and (pointer: fine) {
-    .qr-panel button:not(:disabled):hover {
-      background: var(--lg-tint-green-bg-hover, var(--lg-tint-green-bg));
-      border-color: var(--lg-tint-green-border, rgba(56, 86, 62, 0.54));
-      box-shadow: var(--lg-tint-green-shadow, 0 8px 20px -6px rgba(86, 122, 82, 0.34));
-      filter: none;
-    }
-  }
-  .qr-panel button:not(:disabled):active {
-    box-shadow: var(--lg-tint-green-shadow-active, 0 3px 10px -3px rgba(86, 122, 82, 0.24));
   }
   @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
     .qr-panel {
       background: var(--surface, #FFFFFF);
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
-    }
-    .qr-panel button {
-      background: var(--lg-tint-green-solid, #CBE2C9);
-      border-color: var(--lg-tint-green-ink, #0E351A);
     }
   }
   @media (max-width: 960px) {
@@ -133,11 +108,10 @@
 <aside class="qr-panel">
   <div class="qr-bezel"><img id="qr-image" alt="QR code"></div>
   <div class="target" id="qr-target"></div>
-  <div class="hint" data-i18n="qr_hint"></div>
   <div class="qr-divider" aria-hidden="true"></div>
   <form id="qr-form">
     <input id="qr-input" data-i18n-placeholder="qr_placeholder" autocomplete="off">
-    <button type="submit" class="lg-tactile-primary" data-i18n="update"></button>
+    <button type="submit" class="lg-glass-btn lg-tone-teal" data-i18n="update"></button>
   </form>
 </aside>
 <script>
